@@ -207,6 +207,54 @@ function renderHomeV2(){
 setInterval(renderHomeV2,1000);
 renderHomeV2();
 </script>
+  <style>
+nav{
+  left:10px !important;right:10px !important;bottom:10px !important;
+  background:rgba(255,255,255,.96) !important;
+  border-radius:26px !important;
+  padding:9px 7px !important;
+  gap:6px !important;
+  box-shadow:0 12px 30px #075e6333 !important;
+  border:1px solid #dcebea !important;
+}
+nav button{
+  flex:1 !important;
+  height:58px !important;
+  margin:0 !important;
+  padding:6px 2px !important;
+  border-radius:18px !important;
+  background:#eef6f6 !important;
+  color:#41676b !important;
+  font-size:13px !important;
+  font-weight:700 !important;
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  justify-content:center !important;
+  gap:3px !important;
+  border:1px solid #dcebea !important;
+}
+nav button .tile{
+  width:auto !important;height:auto !important;
+  background:transparent !important;
+  box-shadow:none !important;transform:none !important;
+}
+nav button svg{width:22px !important;height:22px !important}
+nav button.active{
+  background:linear-gradient(145deg,#075e63,#0a747a) !important;
+  color:#fff !important;
+  border-color:#075e63 !important;
+  box-shadow:0 8px 18px #075e6344 !important;
+  transform:translateY(-4px) !important;
+}
+nav button.active .tile{background:transparent !important;color:#fff !important}
+nav button:nth-child(3){
+  background:linear-gradient(145deg,#f7c948,#f4b41a) !important;
+  color:#17323a !important;
+  border-color:#f4b41a !important;
+}
+body{padding-bottom:108px !important}
+</style>
 <body>
 
 <div class="card" id="loginBox">
