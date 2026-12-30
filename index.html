@@ -614,5 +614,106 @@ makeExcel=function(title,headers,rows,totalRow,filename){
   _mk4(title,headers,rows,totalRow,filename);
 };
 </script>
+  <script>
+(function(){
+  const KEY="purchases_v1";
+  const load=()=>JSON.parse(localStorage.getItem(KEY)||"[]");
+  const save=a=>localStorage.setItem(KEY,JSON.stringify(a));
+  const today=new Date().toISOString().slice(0,10);
+  const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+  const panel=document.createElement("div");
+  panel.style.cssText="display:none;position:fixed;inset:0;background:#F4F8F8;z-index:9999;overflow:auto;padding:16px;direction:rtl;font-family:Arial";
+  panel.innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h2 style="color:#0B2E4F;margin:0">المشتريات</h2>
+      <button id="purClose" style="background:#0B2E4F;color:#fff;border:0;border-radius:8px;padding:10px 16px;font-size:16px">رجوع</button>
+    </div>
+    <div style="background:#fff;border-radius:12px;padding:14px;margin-top:14px">
+      <label>التاريخ</label>
+      <input id="purDate" type="date" value="${today}" style="width:100%;padding:12px;margin:6px 0 12px;border:1px solid #BFD9D9;border-radius:8px;font-size:16px;box-sizing:border-box">
+      <label>البيان</label>
+      <input id="purDesc" type="text" placeholder="شو اشتريت؟" style="width:100%;padding:12px;margin:6px 0 12px;border:1px solid #BFD9D9;border-radius:8px;font-size:16px;box-sizing:border-box">
+      <label>المبلغ</label>
+      <input id="purAmt" type="number" inputmode="decimal" placeholder="0.00" style="width:100%;padding:12px;margin:6px 0 12px;border:1px solid #BFD9D9;border-radius:8px;font-size:16px;box-sizing:border-box">
+      <button id="purAdd" style="width:100%;background:#075E63;color:#fff;border:0;border-radius:8px;padding:14px;font-size:17px;font-weight:bold">إضافة مشترى</button>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;margin-top:16px">
+      <label>الشهر</label>
+      <input id="purMonth" type="month" value="${today.slice(0,7)}" style="flex:1;padding:10px;border:1px solid #BFD9D9;border-radius:8px;font-size:16px">
+    </div>
+    <div id="purList" style="margin-top:12px"></div>
+    <div id="purTotal" style="background:#F4B41A;border-radius:10px;padding:14px;font-size:18px;font-weight:bold;text-align:center;margin-top:12px"></div>
+    <div style="display:flex;gap:10px;margin-top:12px">
+      <button id="purExcel" style="flex:1;background:#0B2E4F;color:#fff;border:0;border-radius:8px;padding:14px;font-size:16px">إكسل المشتريات</button>
+      <button id="purPdf" style="flex:1;background:#0B2E4F;color:#fff;border:0;border-radius:8px;padding:14px;font-size:16px">PDF المشتريات</button>
+    </div>`;
+  document.body.appendChild(panel);
+
+  const $=id=>panel.querySelector("#"+id);
+  const monthItems=()=>load().filter(p=>p.date.startsWith($("purMonth").value))
+                             .sort((a,b)=>a.date.localeCompare(b.date));
+
+  function render(){
+    const items=monthItems();
+    $("purList").innerHTML=items.length?items.map(p=>`
+      <div style="background:#fff;border:1px solid #BFD9D9;border-radius:10px;padding:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center">
+        <div><b>${esc(p.desc)}</b><br><small>${p.date}</small></div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <b>${Number(p.amount).toFixed(2)}</b>
+          <button data-del="${p.id}" style="background:#C0392B;color:#fff;border:0;border-radius:6px;padding:8px 12px">حذف</button>
+        </div>
+      </div>`).join("")
+      :'<div style="text-align:center;color:#666;padding:20px">ما في مشتريات هاد الشهر</div>';
+    const total=items.reduce((s,p)=>s+Number(p.amount),0);
+    $("purTotal").textContent="مجموع مشتريات الشهر: "+total.toFixed(2);
+    panel.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{
+      if(confirm("متأكد بدك تحذف هاد المشترى؟")){
+        save(load().filter(p=>p.id!=b.dataset.del));render();
+      }
+    });
+  }
+
+  $("purAdd").onclick=()=>{
+    const desc=$("purDesc").value.trim(),amt=parseFloat($("purAmt").value),date=$("purDate").value;
+    if(!date||!desc||!(amt>0)){alert("عبّي التاريخ والبيان والمبلغ");return;}
+    const a=load();a.push({id:Date.now(),date,desc,amount:amt});save(a);
+    $("purDesc").value="";$("purAmt").value="";
+    $("purMonth").value=date.slice(0,7);render();
+  };
+  $("purMonth").onchange=render;
+  $("purClose").onclick=()=>panel.style.display="none";
+
+  function exportPur(){
+    const items=monthItems();
+    const month=Number($("purMonth").value.slice(5,7));
+    const total=items.reduce((s,p)=>s+Number(p.amount),0);
+    makeExcel(
+      "كشف مشتريات لصالح زكي علوان - شهر "+month,
+      ["التاريخ","البيان","المبلغ"],
+      items.map(p=>[p.date,p.desc,Number(p.amount)]),
+      ["المجموع","",total],
+      "مشتريات-شهر-"+month
+    );
+  }
+  $("purExcel").onclick=exportPur;
+  $("purPdf").onclick=()=>{pdfMode=true;exportPur();};
+
+  function addBtn(){
+    if(document.getElementById("purNavBtn"))return;
+    const nav=[...document.querySelectorAll("button")].find(b=>b.textContent.trim()==="الحركات");
+    const btn=document.createElement("button");
+    btn.id="purNavBtn";btn.textContent="المشتريات";
+    btn.onclick=()=>{panel.style.display="block";render();};
+    if(nav){btn.className=nav.className;nav.after(btn);}
+    else{
+      btn.style.cssText="position:fixed;bottom:90px;left:14px;z-index:9998;background:#075E63;color:#fff;border:0;border-radius:24px;padding:12px 20px;font-size:16px;font-weight:bold";
+      document.body.appendChild(btn);
+    }
+  }
+  new MutationObserver(addBtn).observe(document.body,{childList:true,subtree:true});
+  addBtn();
+})();
+</script>
 </body>
 </html>
