@@ -852,5 +852,43 @@ button[data-iconed].active,button[data-iconed].selected{
   color:#0B2E4F !important;
 }
 </style>
+  <script>
+(function(){
+  const NAV=["الرئيسية","الحركات","المشتريات","النقليات","الديون","المزيد"];
+  function fix(){
+    document.querySelectorAll("button[data-iconed]").forEach(btn=>{
+      const badge=btn.querySelector("span");
+      if(!badge)return;
+      const svg=badge.querySelector("svg");
+      const text=btn.textContent.trim();
+      const r=btn.getBoundingClientRect();
+      const isNav=NAV.some(n=>text.includes(n))&&r.bottom>innerHeight-130;
+
+      if(text.includes("إضافة")&&svg)
+        svg.innerHTML='<path d="M12 5v14M5 12h14"/>';
+
+      if(isNav){
+        btn.style.cssText+=";flex:1 1 0;min-width:0;flex-direction:column;gap:2px;padding:6px 2px;font-size:11px;line-height:1.2;border:0;box-shadow:none;background:"+
+          (btn.classList.contains("active")||btn.classList.contains("selected")?"#FEF3D8":"transparent");
+        btn.style.borderRadius="14px";
+        badge.style.cssText="display:inline-flex;background:transparent;width:auto;height:auto";
+        if(svg){svg.setAttribute("width","23");svg.setAttribute("height","23");}
+        const parent=btn.parentElement;
+        if(parent){parent.style.display="flex";parent.style.gap="2px";parent.style.padding="6px";}
+      }else{
+        const bg=getComputedStyle(btn).backgroundColor.match(/\d+/g).map(Number);
+        const colored=(Math.max(...bg)-Math.min(...bg)>45)||(bg[0]*.3+bg[1]*.6+bg[2]*.1<150);
+        badge.style.width="26px";badge.style.height="26px";badge.style.borderRadius="8px";
+        if(colored){badge.style.background="rgba(255,255,255,.25)";badge.style.color="#fff";}
+        if(svg){svg.setAttribute("width","16");svg.setAttribute("height","16");}
+        btn.style.gap="6px";btn.style.lineHeight="1.25";
+      }
+    });
+  }
+  let n=0;
+  const iv=setInterval(()=>{fix();if(++n>12)clearInterval(iv);},400);
+  document.addEventListener("click",()=>setTimeout(fix,350));
+})();
+</script>
 </body>
 </html>
