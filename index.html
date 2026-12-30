@@ -3,110 +3,316 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>نقليات زكي</title>
+<title>نقليات زكي أبو علوان</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <style>
-body{font-family:system-ui;background:#f4f6f8;margin:0;padding:16px;color:#17202a}
-.card{background:#fff;border-radius:16px;padding:16px;margin:0 auto 14px;max-width:520px;box-shadow:0 2px 10px #0001}
-input,select,button{width:100%;box-sizing:border-box;padding:13px;margin:6px 0;border:1px solid #ccd;border-radius:10px;font-size:16px}
-button{background:#0a7a42;color:#fff;border:0;font-weight:bold}
-.row{display:flex;gap:10px}.row>*{flex:1}
-.income{color:#0a7a42}.expense{color:#c0392b}
-.item{display:flex;justify-content:space-between;border-bottom:1px solid #eee;padding:10px 0}
-.del{width:auto;background:#eee;color:#c0392b;padding:6px 10px}
-#app{display:none}
+*{box-sizing:border-box}body{font-family:system-ui;background:#eef1f6;margin:0;padding:14px 14px 86px;color:#16233f}
+.card{background:#fff;border-radius:16px;padding:16px;margin:0 auto 12px;max-width:640px;box-shadow:0 2px 10px #0001}
+h2,h3{margin:4px 0 12px}input,select,button{width:100%;padding:12px;margin:5px 0;border:1px solid #ccd3e0;border-radius:10px;font-size:16px;background:#fff}
+button{background:#12294d;color:#fff;border:0;font-weight:bold;cursor:pointer}
+.gold{background:#d9a521;color:#12294d}.light{background:#eef1f6;color:#12294d}.danger{background:#fdecec;color:#c0392b}
+.row{display:flex;gap:8px}.row>*{flex:1}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat{background:#12294d;color:#fff;border-radius:14px;padding:14px}.stat b{font-size:22px;color:#f2c94c}
+.item{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #edf0f5;padding:10px 0;align-items:center}
+.small{font-size:13px;color:#667}.pos{color:#0a7a42}.neg{color:#c0392b}
+nav{position:fixed;bottom:0;right:0;left:0;background:#12294d;display:flex;z-index:5}
+nav button{flex:1;background:none;border-radius:0;margin:0;padding:13px 2px;font-size:14px}
+nav button.active{color:#f2c94c}.page{display:none}.page.active{display:block}
+.chips{display:flex;gap:8px;overflow:auto}.chips button{width:auto;white-space:nowrap;background:#eef1f6;color:#12294d}
+.chips button.active{background:#d9a521}
+#modal{display:none;position:fixed;inset:0;background:#0008;z-index:9;padding:18px}
+#modalBox{background:#fff;border-radius:16px;padding:16px;max-width:520px;margin:30px auto;max-height:85vh;overflow:auto}
+.mini{width:auto;padding:7px 11px;font-size:14px}
 </style>
 </head>
 <body>
+
 <div class="card" id="loginBox">
-<h2>نقليات زكي</h2>
+<h2>نقليات زكي أبو علوان</h2>
 <input id="email" type="email" value="raid1975@atomicmail.io">
 <input id="password" type="password" placeholder="كلمة السر">
-<button onclick="login()">دخول</button>
-<p id="msg"></p>
+<button class="gold" onclick="login()">دخول</button>
+<p id="msg" class="neg"></p>
 </div>
 
-<div id="app">
-<div class="card">
-<h2>الحركات</h2>
-<div class="row">
-<div>الدخل<br><b class="income" id="totalIncome">0</b></div>
-<div>المصروف<br><b class="expense" id="totalExpense">0</b></div>
-<div>الصافي<br><b id="totalNet">0</b></div>
-</div>
-<button onclick="logout()">تسجيل خروج</button>
+<div id="app" style="display:none">
+
+<section class="page active" id="page-home">
+<div class="card"><h2>الرئيسية</h2><div class="grid" id="homeStats"></div>
+<button class="light" onclick="logout()">تسجيل خروج</button></div>
+</section>
+
+<section class="page" id="page-fuel">
+<div class="card"><h2>تعبئة السولار</h2><div class="grid" id="fuelStats"></div>
+<button class="gold" onclick="fuelForm()">+ إضافة حركة تعبئة</button>
+<button onclick="paymentForm()">+ إضافة دفعة</button></div>
+<div class="card"><h3>تصدير إكسل</h3>
+<div class="row"><input type="date" id="fuelFrom"><input type="date" id="fuelTo"></div>
+<button class="light" onclick="exportFuel()">إكسل حركات التعبئة</button>
+<button class="light" onclick="exportPayments()">إكسل الدفعات والتسديد</button></div>
+<div class="card"><h3>حركات التعبئة</h3><div id="fuelList"></div></div>
+<div class="card"><h3>الدفعات</h3><div id="paymentList"></div></div>
+</section>
+
+<section class="page" id="page-transport">
+<div class="card"><h2>النقليات</h2><div class="chips" id="companyChips"></div>
+<div class="stat" style="margin-top:10px">إجمالي النقليات<br><b id="transportTotal">0</b></div>
+<button class="gold" onclick="transportForm()">+ إضافة نقلة</button></div>
+<div class="card"><h3>تصدير إكسل</h3>
+<div class="row"><input type="date" id="trFrom"><input type="date" id="trTo"></div>
+<button class="light" onclick="exportTransport()">إكسل نقليات الشركة</button></div>
+<div class="card"><div id="transportList"></div></div>
+</section>
+
+<section class="page" id="page-debts">
+<div class="card"><h2>الديون</h2>
+<div class="row"><input id="personName" placeholder="اسم الشخص"><button class="gold" onclick="addPerson()">إضافة اسم</button></div>
+<button class="light" onclick="exportDebts()">إكسل الديون للكل</button></div>
+<div id="peopleList"></div>
+</section>
+
+<section class="page" id="page-more">
+<div class="card"><h2>تقارير سريعة</h2><div id="reports"></div></div>
+<div class="card"><h3>الرصيد السابق للسولار</h3>
+<input id="prevBalance" type="number" inputmode="decimal">
+<button onclick="savePrev()">حفظ الرصيد السابق</button></div>
+<div class="card"><h3>السيارات</h3><div class="row"><input id="newVehicle" placeholder="رقم / اسم السيارة"><button class="gold" onclick="addNamed('vehicles','newVehicle')">إضافة</button></div><div id="vehicleList"></div></div>
+<div class="card"><h3>السائقين</h3><div class="row"><input id="newDriver" placeholder="اسم السائق"><button class="gold" onclick="addNamed('drivers','newDriver')">إضافة</button></div><div id="driverList"></div></div>
+<div class="card"><h3>شركات النقليات</h3><div class="row"><input id="newCompany" placeholder="اسم الشركة"><button class="gold" onclick="addNamed('companies','newCompany')">إضافة</button></div><div id="companyList"></div></div>
+</section>
+
+<nav>
+<button class="active" onclick="showPage('home',this)">الرئيسية</button>
+<button onclick="showPage('fuel',this)">السولار</button>
+<button onclick="showPage('transport',this)">النقليات</button>
+<button onclick="showPage('debts',this)">الديون</button>
+<button onclick="showPage('more',this)">المزيد</button>
+</nav>
 </div>
 
-<div class="card">
-<h3>حركة جديدة</h3>
-<select id="type">
-<option value="income">دخل</option>
-<option value="expense">مصروف</option>
-</select>
-<input id="amount" type="number" inputmode="decimal" placeholder="المبلغ">
-<input id="category" placeholder="التصنيف، مثال: نقلة، ديزل، صيانة">
-<input id="description" placeholder="ملاحظة">
-<input id="date" type="date">
-<button onclick="addMovement()">حفظ الحركة</button>
-</div>
-
-<div class="card"><div id="list"></div></div>
-</div>
+<div id="modal"><div id="modalBox"><h3 id="modalTitle"></h3><div id="modalFields"></div>
+<button class="gold" onclick="submitModal()">حفظ</button>
+<button class="light" onclick="closeModal()">إلغاء</button></div></div>
 
 <script>
-const supabaseClient = supabase.createClient(
-  "https://sayjqcymmwjjmldhxyde.supabase.co",
-  "sb_publishable_LQWpY3cXw81YZ5YrqgukHQ_G6Afqc3G"
-);
-const $ = id => document.getElementById(id);
-$("date").value = new Date().toISOString().slice(0,10);
+const sb = supabase.createClient("https://sayjqcymmwjjmldhxyde.supabase.co","sb_publishable_LQWpY3cXw81YZ5YrqgukHQ_G6Afqc3G");
+const $=id=>document.getElementById(id);
+const today=()=>new Date().toISOString().slice(0,10);
+const fmt=n=>Number(n||0).toLocaleString("en-US",{maximumFractionDigits:2});
+let V=[],D=[],C=[],F=[],P=[],T=[],DP=[],DE=[],prev=0,companyId=null,modalCb=null;
 
 async function login(){
-  const {error} = await supabaseClient.auth.signInWithPassword({
-    email:$("email").value.trim(), password:$("password").value
-  });
-  if(error){ $("msg").textContent = "خطأ بالدخول: " + error.message; return; }
-  showApp();
+ const {error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
+ if(error){$("msg").textContent="خطأ بالدخول: "+error.message;return;}
+ start();
 }
-async function logout(){ await supabaseClient.auth.signOut(); location.reload(); }
-function showApp(){ $("loginBox").style.display="none"; $("app").style.display="block"; load(); }
-
+async function logout(){await sb.auth.signOut();location.reload();}
+function showPage(name,btn){
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ $("page-"+name).classList.add("active");
+ document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+ btn.classList.add("active");window.scrollTo(0,0);
+}
+async function start(){
+ $("loginBox").style.display="none";$("app").style.display="block";await load();
+}
 async function load(){
-  const {data,error} = await supabaseClient.from("movements")
-    .select("*").order("movement_date",{ascending:false}).order("created_at",{ascending:false});
-  if(error){ alert(error.message); return; }
-  let inc=0, exp=0;
-  $("list").innerHTML = data.map(m=>{
-    if(m.type==="income") inc+=Number(m.amount); else exp+=Number(m.amount);
-    return `<div class="item"><div><b class="${m.type}">${m.type==="income"?"+":"-"} ${m.amount}</b><br>
-    ${m.category||""} ${m.description||""}<br><small>${m.movement_date}</small></div>
-    <button class="del" onclick="del('${m.id}')">حذف</button></div>`;
-  }).join("") || "لا توجد حركات بعد";
-  $("totalIncome").textContent=inc;
-  $("totalExpense").textContent=exp;
-  $("totalNet").textContent=inc-exp;
+ const tables=["vehicles","drivers","companies","fuel_movements","fuel_payments","transports","debt_people","debt_entries","app_settings"];
+ const r=await Promise.all(tables.map(t=>sb.from(t).select("*").order("created_at",{ascending:false})));
+ for(const x of r) if(x.error){alert(x.error.message);return;}
+ [V,D,C,F,P,T,DP,DE]=r.slice(0,8).map(x=>x.data);
+ const s=r[8].data.find(x=>x.key==="prev_balance");prev=s?Number(s.value):0;
+ $("prevBalance").value=prev;
+ if(!companyId&&C.length)companyId=C[0].id;
+ render();
+}
+function sum(a,f){return a.reduce((s,x)=>s+Number(f(x)||0),0);}
+function render(){
+ const fuelTotal=sum(F,x=>x.total),paid=sum(P,x=>x.amount),remain=prev+fuelTotal-paid;
+ const debts=sum(DE.filter(x=>x.entry_type==="debt"),x=>x.amount)-sum(DE.filter(x=>x.entry_type==="payment"),x=>x.amount);
+ $("homeStats").innerHTML=`
+ <div class="stat">متبقي السولار<br><b>${fmt(remain)}</b></div>
+ <div class="stat">إجمالي النقليات<br><b>${fmt(sum(T,x=>x.price))}</b></div>
+ <div class="stat">ديون عند الناس<br><b>${fmt(debts)}</b></div>
+ <div class="stat">حركات تعبئة<br><b>${F.length}</b></div>`;
+ $("fuelStats").innerHTML=`
+ <div class="stat">رصيد سابق<br><b>${fmt(prev)}</b></div>
+ <div class="stat">إجمالي التعبئة<br><b>${fmt(fuelTotal)}</b></div>
+ <div class="stat">إجمالي المدفوع<br><b>${fmt(paid)}</b></div>
+ <div class="stat">المتبقي<br><b>${fmt(remain)}</b></div>`;
+ $("fuelList").innerHTML=F.map(m=>`<div class="item"><div><b>${fmt(m.total)}</b>
+ <div class="small">${m.movement_date} | فاتورة ${m.invoice_no||"-"} | ${m.vehicle||""} | ${m.driver||""}<br>${fmt(m.liters)} لتر × ${fmt(m.price_per_liter)}</div></div>
+ <button class="mini danger" onclick="del('fuel_movements','${m.id}')">حذف</button></div>`).join("")||"لا توجد حركات";
+ $("paymentList").innerHTML=P.map(m=>`<div class="item"><div><b class="pos">${fmt(m.amount)}</b>
+ <div class="small">${m.payment_date} | ${m.method||""} | ${m.note||""}</div></div>
+ <button class="mini danger" onclick="del('fuel_payments','${m.id}')">حذف</button></div>`).join("")||"لا توجد دفعات";
+
+ $("companyChips").innerHTML=C.map(c=>`<button class="${c.id===companyId?"active":""}" onclick="companyId='${c.id}';render()">${c.name}</button>`).join("")||"ضيف شركة من المزيد";
+ const tr=T.filter(x=>x.company_id===companyId);
+ $("transportTotal").textContent=fmt(sum(tr,x=>x.price));
+ $("transportList").innerHTML=tr.map(m=>`<div class="item"><div><b>${fmt(m.price)}</b>
+ <div class="small">${m.transport_date} | ${m.driver||""}<br>${m.description||""}</div></div>
+ <button class="mini danger" onclick="del('transports','${m.id}')">حذف</button></div>`).join("")||"لا توجد نقلات";
+
+ $("peopleList").innerHTML=DP.map(person=>{
+  const entries=DE.filter(x=>x.person_id===person.id);
+  const bal=sum(entries.filter(x=>x.entry_type==="debt"),x=>x.amount)-sum(entries.filter(x=>x.entry_type==="payment"),x=>x.amount);
+  return `<div class="card"><div class="item"><div><b>${person.name}</b><div class="small">${bal===0?"مسدد":"المتبقي عليه: "+fmt(bal)}</div></div>
+  <button class="mini danger" onclick="del('debt_people','${person.id}')">حذف الاسم</button></div>
+  <div class="row"><button onclick="debtForm('${person.id}','debt')">+ إضافة دين</button>
+  <button class="gold" onclick="debtForm('${person.id}','payment')">+ إضافة تسديد</button></div>
+  <button class="light" onclick="exportPerson('${person.id}')">إكسل كشف ${person.name}</button>
+  ${entries.map(e=>`<div class="item"><div><b class="${e.entry_type==="debt"?"neg":"pos"}">${e.entry_type==="debt"?"دين":"تسديد"} ${fmt(e.amount)}</b>
+  <div class="small">${e.entry_date} | ${e.description||""}</div></div>
+  <button class="mini danger" onclick="del('debt_entries','${e.id}')">حذف</button></div>`).join("")}</div>`;
+ }).join("")||'<div class="card">لا توجد أسماء بعد</div>';
+
+ $("vehicleList").innerHTML=namedList(V,"vehicles");
+ $("driverList").innerHTML=namedList(D,"drivers");
+ $("companyList").innerHTML=namedList(C,"companies");
+ $("reports").innerHTML=reportBy("حسب السيارة",F,x=>x.vehicle,x=>x.total)+reportBy("حسب السائق",F,x=>x.driver,x=>x.total)+reportBy("النقليات حسب السائق",T,x=>x.driver,x=>x.price);
+}
+function namedList(a,t){return a.map(x=>`<div class="item"><span>${x.name}</span><button class="mini danger" onclick="del('${t}','${x.id}')">حذف</button></div>`).join("")||'<div class="small">فاضي</div>';}
+function reportBy(title,a,key,val){
+ const m={};a.forEach(x=>{const k=key(x)||"غير محدد";m[k]=(m[k]||0)+Number(val(x)||0);});
+ return `<h3>${title}</h3>`+(Object.entries(m).map(([k,v])=>`<div class="item"><span>${k}</span><b>${fmt(v)}</b></div>`).join("")||'<div class="small">لا توجد بيانات</div>');
+}
+async function del(table,id){
+ if(!confirm("متأكد من الحذف؟"))return;
+ const {error}=await sb.from(table).delete().eq("id",id);
+ if(error)alert(error.message);else load();
+}
+async function insert(table,row){
+ const {error}=await sb.from(table).insert(row);
+ if(error){alert(error.message);return false;}
+ closeModal();await load();return true;
+}
+function openModal(title,fields,cb){
+ $("modalTitle").textContent=title;modalCb=cb;
+ $("modalFields").innerHTML=fields.map(f=>{
+  if(f.options)return `<label class="small">${f.label}</label><select id="f_${f.name}">${f.options.map(o=>`<option>${o}</option>`).join("")}</select>`;
+  return `<label class="small">${f.label}</label><input id="f_${f.name}" type="${f.type||"text"}" value="${f.value||""}" inputmode="${f.type==="number"?"decimal":"text"}">`;
+ }).join("");
+ $("modal").style.display="block";
+}
+function closeModal(){$("modal").style.display="none";}
+function vals(names){const o={};names.forEach(n=>o[n]=$("f_"+n).value);return o;}
+async function submitModal(){if(modalCb)await modalCb();}
+
+function fuelForm(){
+ openModal("إضافة حركة تعبئة",[
+  {name:"invoice_no",label:"رقم الفاتورة"},
+  {name:"vehicle",label:"السيارة",options:V.map(x=>x.name)},
+  {name:"driver",label:"السائق",options:D.map(x=>x.name)},
+  {name:"movement_date",label:"التاريخ",type:"date",value:today()},
+  {name:"liters",label:"الكمية باللتر",type:"number"},
+  {name:"price_per_liter",label:"سعر اللتر",type:"number"}
+ ],async()=>{
+  const v=vals(["invoice_no","vehicle","driver","movement_date","liters","price_per_liter"]);
+  v.liters=Number(v.liters);v.price_per_liter=Number(v.price_per_liter);v.total=v.liters*v.price_per_liter;
+  await insert("fuel_movements",v);
+ });
+}
+function paymentForm(){
+ openModal("إضافة دفعة",[
+  {name:"payment_date",label:"التاريخ",type:"date",value:today()},
+  {name:"amount",label:"المبلغ",type:"number"},
+  {name:"method",label:"طريقة الدفع",options:["نقداً","تحويل","شيك"]},
+  {name:"note",label:"ملاحظة"}
+ ],async()=>{const v=vals(["payment_date","amount","method","note"]);v.amount=Number(v.amount);await insert("fuel_payments",v);});
+}
+function transportForm(){
+ if(!companyId){alert("ضيف شركة أولا من المزيد");return;}
+ openModal("إضافة نقلة",[
+  {name:"transport_date",label:"التاريخ",type:"date",value:today()},
+  {name:"driver",label:"السائق",options:D.map(x=>x.name)},
+  {name:"description",label:"البيان"},
+  {name:"price",label:"سعر النقلة",type:"number"}
+ ],async()=>{const v=vals(["transport_date","driver","description","price"]);v.price=Number(v.price);v.company_id=companyId;await insert("transports",v);});
+}
+async function addPerson(){
+ const name=$("personName").value.trim();if(!name)return;
+ $("personName").value="";await insert("debt_people",{name});
+}
+function debtForm(personId,type){
+ openModal(type==="debt"?"إضافة دين":"إضافة تسديد",[
+  {name:"description",label:"البيان"},
+  {name:"amount",label:"المبلغ",type:"number"},
+  {name:"entry_date",label:"التاريخ",type:"date",value:today()}
+ ],async()=>{const v=vals(["description","amount","entry_date"]);v.amount=Number(v.amount);v.person_id=personId;v.entry_type=type;await insert("debt_entries",v);});
+}
+async function addNamed(table,input){
+ const name=$(input).value.trim();if(!name)return;$(input).value="";await insert(table,{name});
+}
+async function savePrev(){
+ const {data}=await sb.auth.getUser();
+ const {error}=await sb.from("app_settings").upsert({user_id:data.user.id,key:"prev_balance",value:$("prevBalance").value},{onConflict:"user_id,key"});
+ if(error)alert(error.message);else{alert("تم الحفظ");load();}
 }
 
-async function addMovement(){
-  const amount = Number($("amount").value);
-  if(!amount || amount<=0){ alert("حط مبلغ صحيح"); return; }
-  const {error} = await supabaseClient.from("movements").insert({
-    type:$("type").value, amount,
-    category:$("category").value, description:$("description").value,
-    movement_date:$("date").value
-  });
-  if(error){ alert(error.message); return; }
-  $("amount").value=""; $("category").value=""; $("description").value="";
-  load();
+/* Excel */
+function monthsTitle(rows,dateField){
+ const months=[...new Set(rows.map(x=>Number(String(x[dateField]).slice(5,7))))].sort((a,b)=>a-b);
+ return months.length?" - شهر "+months.join(" / "):"";
+}
+function inRange(rows,field,from,to){
+ return rows.filter(x=>(!from||x[field]>=from)&&(!to||x[field]<=to))
+ .sort((a,b)=>String(a[field]).localeCompare(String(b[field])));
+}
+function makeExcel(title,headers,rows,totalRow,filename){
+ const aoa=[[title],[],headers,...rows,totalRow];
+ const ws=XLSX.utils.aoa_to_sheet(aoa);
+ ws["!merges"]=[{s:{r:0,c:0},e:{r:0,c:headers.length-1}}];
+ ws["!cols"]=headers.map(()=>({wch:18}));
+ ws["!cols"][0]={wch:34};
+ const wb=XLSX.utils.book_new();
+ XLSX.utils.book_append_sheet(wb,ws,"كشف");
+ XLSX.writeFile(wb,filename+".xlsx");
+}
+function exportFuel(){
+ const rows=inRange(F,"movement_date",$("fuelFrom").value,$("fuelTo").value);
+ makeExcel("حركة تعبئة الشاحنات - زكي أبو علوان"+monthsTitle(rows,"movement_date"),
+ ["التاريخ","رقم الفاتورة","السيارة","السائق","الكمية باللتر","سعر اللتر","المبلغ"],
+ rows.map(x=>[x.movement_date,x.invoice_no,x.vehicle,x.driver,Number(x.liters),Number(x.price_per_liter),Number(x.total)]),
+ ["المجموع","","","",sum(rows,x=>x.liters),"",sum(rows,x=>x.total)],"حركة تعبئة الشاحنات");
+}
+function exportPayments(){
+ const rows=inRange(P,"payment_date",$("fuelFrom").value,$("fuelTo").value);
+ makeExcel("دفعات وتسديد السولار - زكي أبو علوان"+monthsTitle(rows,"payment_date"),
+ ["التاريخ","المبلغ","طريقة الدفع","ملاحظة"],
+ rows.map(x=>[x.payment_date,Number(x.amount),x.method,x.note]),
+ ["المجموع",sum(rows,x=>x.amount),"",""],"دفعات السولار");
+}
+function exportTransport(){
+ const company=C.find(c=>c.id===companyId);
+ const rows=inRange(T.filter(x=>x.company_id===companyId),"transport_date",$("trFrom").value,$("trTo").value);
+ makeExcel("نقليات "+(company?company.name:"")+" - زكي أبو علوان"+monthsTitle(rows,"transport_date"),
+ ["التاريخ","السائق","البيان","سعر النقلة"],
+ rows.map(x=>[x.transport_date,x.driver,x.description,Number(x.price)]),
+ ["المجموع","","",sum(rows,x=>x.price)],"النقليات");
+}
+function debtRows(personId){
+ return DE.filter(x=>!personId||x.person_id===personId)
+ .sort((a,b)=>String(a.entry_date).localeCompare(String(b.entry_date)));
+}
+function exportPerson(id){
+ const person=DP.find(x=>x.id===id),rows=debtRows(id);
+ const bal=sum(rows.filter(x=>x.entry_type==="debt"),x=>x.amount)-sum(rows.filter(x=>x.entry_type==="payment"),x=>x.amount);
+ makeExcel("كشف ديون "+person.name+" - زكي أبو علوان"+monthsTitle(rows,"entry_date"),
+ ["التاريخ","النوع","البيان","المبلغ"],
+ rows.map(x=>[x.entry_date,x.entry_type==="debt"?"دين":"تسديد",x.description,Number(x.amount)]),
+ ["المتبقي","","",bal],"ديون "+person.name);
+}
+function exportDebts(){
+ const rows=debtRows(null);
+ makeExcel("كشف الديون والتسديد - زكي أبو علوان"+monthsTitle(rows,"entry_date"),
+ ["الاسم","التاريخ","النوع","البيان","المبلغ"],
+ rows.map(x=>[(DP.find(p=>p.id===x.person_id)||{}).name,x.entry_date,x.entry_type==="debt"?"دين":"تسديد",x.description,Number(x.amount)]),
+ ["المتبقي الكلي","","","",sum(rows.filter(x=>x.entry_type==="debt"),x=>x.amount)-sum(rows.filter(x=>x.entry_type==="payment"),x=>x.amount)],"الديون");
 }
 
-async function del(id){
-  if(!confirm("متأكد بدك تحذف الحركة؟")) return;
-  const {error} = await supabaseClient.from("movements").delete().eq("id",id);
-  if(error) alert(error.message); else load();
-}
-
-supabaseClient.auth.getSession().then(({data})=>{ if(data.session) showApp(); });
+sb.auth.getSession().then(({data})=>{if(data.session)start();});
 </script>
 </body>
 </html>
