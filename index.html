@@ -529,5 +529,65 @@ makeExcel=function(title,headers,rows,totalRow,filename){
   _mk2(title,headers,rows,totalRow,filename);
 };
 </script>
+  <script>
+let pdfMode=false;
+const _writeFile=XLSX.writeFile;
+XLSX.writeFile=function(wb,...rest){
+  const ws=wb.Sheets[wb.SheetNames[0]];
+  ws["!views"]=[{rightToLeft:true}];
+  if(!pdfMode)return _writeFile(wb,...rest);
+  pdfMode=false;
+  const data=XLSX.utils.sheet_to_json(ws,{header:1,defval:""});
+  const title=data[0][0],headers=data[2],rows=data.slice(3);
+  const fmt=v=>typeof v==="number"?v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}):v;
+  const html=`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8">
+  <title>${title}</title><style>
+  @page{size:A4 landscape;margin:10mm}
+  body{font-family:Arial,sans-serif;color:#16233F}
+  h1{background:#0B2E4F;color:#fff;text-align:center;font-size:20px;padding:14px;border-radius:8px}
+  table{width:100%;border-collapse:collapse;margin-top:14px}
+  th{background:#075E63;color:#fff;padding:10px;border:1px solid #BFD9D9;font-size:15px}
+  td{padding:9px;border:1px solid #BFD9D9;text-align:center;font-size:15px}
+  tr:nth-child(even) td{background:#EEF6F6}
+  tr:last-child td{background:#F4B41A;font-weight:bold}
+  </style></head><body><h1>${title}</h1><table>
+  <tr>${headers.map(h=>`<th>${h}</th>`).join("")}</tr>
+  ${rows.map(r=>`<tr>${headers.map((h,i)=>`<td>${fmt(r[i]??"")}</td>`).join("")}</tr>`).join("")}
+  </table><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`;
+  const w=window.open("","_blank");
+  w.document.write(html);w.document.close();
+};
+const _mk3=makeExcel;
+makeExcel=function(title,headers,rows,totalRow,filename){
+  const m=title.match(/شهر\s*(\d+)/);
+  const month=m?" عن شهر "+m[1]:"";
+  if(title.includes("ديون")){
+    const name=title.split("ديون")[1].split("-")[0].trim();
+    title=(name&&!name.includes("للكل"))
+      ? "كشف الديون المستحقة على "+name+" لصالح زكي"+month
+      : "كشف الديون المستحقة لصالح زكي"+month;
+  }else if(title.includes("نقليات")){
+    const co=title.split("نقليات")[1].split("-")[0].trim();
+    title="كشف نقليات "+co+" لصالح زكي علوان"+month;
+  }else{
+    const base=title.replace(/-\s*زكي أبو علوان/g,"").replace(/-\s*شهر\s*\d+/,"").trim();
+    title=base+(base.includes("لصالح")?"":" لصالح زكي علوان")+month;
+  }
+  _mk3(title,headers,rows,totalRow,filename);
+};
+function addPdfButtons(){
+  document.querySelectorAll("button").forEach(b=>{
+    if(b.textContent.includes("إكسل")&&!b.dataset.pdfAdded){
+      b.dataset.pdfAdded="1";
+      const p=b.cloneNode(true);
+      p.textContent=b.textContent.replace("إكسل","PDF");
+      p.onclick=()=>{pdfMode=true;b.click();};
+      b.after(p);
+    }
+  });
+}
+new MutationObserver(addPdfButtons).observe(document.body,{childList:true,subtree:true});
+addPdfButtons();
+</script>
 </body>
 </html>
