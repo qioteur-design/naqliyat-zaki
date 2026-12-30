@@ -8,6 +8,63 @@
 <link rel="icon" href="logo.png">
 <link rel="apple-touch-icon" href="logo.png">
 <meta name="theme-color" content="#1a1a1a">
+  <script>
+(function(){
+  const KEY="pendingQueue";
+  const _fetch=window.fetch.bind(window);
+  const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}};
+  const save=q=>localStorage.setItem(KEY,JSON.stringify(q));
+  let badge=null;
+  function show(){
+    if(!badge)return;
+    const n=load().length;
+    badge.textContent="⏳ "+n+" إضافة مستنية النت";
+    badge.style.display=n?"block":"none";
+  }
+  document.addEventListener("DOMContentLoaded",()=>{
+    badge=document.createElement("div");
+    badge.style.cssText="position:fixed;bottom:84px;inset-inline-start:12px;background:#b45309;color:#fff;padding:8px 12px;border-radius:20px;font-size:13px;z-index:9999;display:none;box-shadow:0 2px 8px rgba(0,0,0,.3)";
+    document.body.appendChild(badge);
+    show();sync();
+  });
+  function headersObj(h){
+    const o={};
+    if(!h)return o;
+    if(h instanceof Headers)h.forEach((v,k)=>o[k]=v);
+    else Object.assign(o,h);
+    return o;
+  }
+  window.fetch=async function(url,init={}){
+    const method=(init.method||"GET").toUpperCase();
+    const isInsert=method==="POST"&&String(url).includes("/rest/v1/");
+    const queueIt=()=>{
+      const q=load();
+      q.push({url:String(url),headers:headersObj(init.headers),body:init.body});
+      save(q);show();
+      return new Response("[]",{status:201,headers:{"Content-Type":"application/json"}});
+    };
+    if(isInsert&&!navigator.onLine)return queueIt();
+    try{return await _fetch(url,init);}
+    catch(e){if(isInsert)return queueIt();throw e;}
+  };
+  let syncing=false;
+  async function sync(){
+    if(syncing||!navigator.onLine)return;
+    syncing=true;
+    let q=load();
+    while(q.length&&navigator.onLine){
+      const item=q[0];
+      try{
+        const r=await _fetch(item.url,{method:"POST",headers:item.headers,body:item.body});
+        if(!r.ok)break;
+        q.shift();save(q);show();
+      }catch(e){break;}
+    }
+    syncing=false;show();
+  }
+  window.addEventListener("online",sync);
+})();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <style>
@@ -838,76 +895,6 @@ makeExcel=function(title,headers,rows,totalRow,filename){
   window.addEventListener("online",sync);
   show();sync();
 })();
-</script>
-  <script>
-(function(){
-  const KEY="pendingQueue";
-  const _fetch=window.fetch.bind(window);
-  const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}};
-  const save=q=>localStorage.setItem(KEY,JSON.stringify(q));
-
-  const badge=document.createElement("div");
-  badge.style.cssText="position:fixed;bottom:84px;inset-inline-start:12px;background:#b45309;color:#fff;padding:8px 12px;border-radius:20px;font-size:13px;z-index:9999;display:none;box-shadow:0 2px 8px rgba(0,0,0,.3)";
-  document.body.appendChild(badge);
-  function show(){
-    const n=load().length;
-    badge.textContent="⏳ "+n+" إضافة مستنية النت";
-    badge.style.display=n?"block":"none";
-  }
-
-  function headersObj(h){
-    const o={};
-    if(!h)return o;
-    if(h instanceof Headers)h.forEach((v,k)=>o[k]=v);
-    else Object.assign(o,h);
-    return o;
-  }
-
-  window.fetch=async function(url,init={}){
-    const method=(init.method||"GET").toUpperCase();
-    const isInsert=method==="POST"&&String(url).includes("/rest/v1/");
-    if(isInsert&&!navigator.onLine){
-      const q=load();
-      q.push({url:String(url),headers:headersObj(init.headers),body:init.body});
-      save(q);show();
-      return new Response("[]",{status:201,headers:{"Content-Type":"application/json"}});
-    }
-    try{
-      return await _fetch(url,init);
-    }catch(e){
-      if(isInsert){
-        const q=load();
-        q.push({url:String(url),headers:headersObj(init.headers),body:init.body});
-        save(q);show();
-        return new Response("[]",{status:201,headers:{"Content-Type":"application/json"}});
-      }
-      throw e;
-    }
-  };
-
-  let syncing=false;
-  async function sync(){
-    if(syncing||!navigator.onLine)return;
-    syncing=true;
-    let q=load();
-    while(q.length&&navigator.onLine){
-      const item=q[0];
-      try{
-        const r=await _fetch(item.url,{method:"POST",headers:item.headers,body:item.body});
-        if(!r.ok)break;
-        q.shift();save(q);show();
-      }catch(e){break;}
-    }
-    syncing=false;show();
-  }
-  window.addEventListener("online",sync);
-  show();sync();
-})();
-</script>
-<script>
-setTimeout(()=>{
-  alert("النت: "+(navigator.onLine?"شغال":"طافي")+"\nالمستني: "+(localStorage.getItem("pendingQueue")||"فاضي"));
-},1000);
 </script>
 </body>
 </html>
