@@ -715,5 +715,37 @@ makeExcel=function(title,headers,rows,totalRow,filename){
   addBtn();
 })();
 </script>
+  <style>
+#purClose{
+  width:auto !important;
+  flex:0 0 auto;
+  padding:8px 20px !important;
+  font-size:14px !important;
+  border-radius:20px !important;
+}
+#purDate,#purDesc,#purAmt,#purMonth{
+  background:#F8FCFC;
+  border-radius:12px !important;
+}
+#purDate:focus,#purDesc:focus,#purAmt:focus,#purMonth:focus{
+  outline:2px solid #075E63;
+  border-color:#075E63;
+}
+#purAdd{
+  border-radius:12px !important;
+  box-shadow:0 4px 12px rgba(7,94,99,.35);
+}
+#purTotal{
+  box-shadow:0 4px 12px rgba(244,180,26,.45);
+}
+#purExcel,#purPdf{
+  border-radius:12px !important;
+}
+button[data-del]{
+  width:auto !important;
+  font-size:14px !important;
+  border-radius:8px !important;
+}
+</style>
 </body>
 </html>
