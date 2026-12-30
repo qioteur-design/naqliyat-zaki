@@ -839,5 +839,70 @@ makeExcel=function(title,headers,rows,totalRow,filename){
   show();sync();
 })();
 </script>
+  <script>
+(function(){
+  const KEY="pendingQueue";
+  const _fetch=window.fetch.bind(window);
+  const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}};
+  const save=q=>localStorage.setItem(KEY,JSON.stringify(q));
+
+  const badge=document.createElement("div");
+  badge.style.cssText="position:fixed;bottom:84px;inset-inline-start:12px;background:#b45309;color:#fff;padding:8px 12px;border-radius:20px;font-size:13px;z-index:9999;display:none;box-shadow:0 2px 8px rgba(0,0,0,.3)";
+  document.body.appendChild(badge);
+  function show(){
+    const n=load().length;
+    badge.textContent="⏳ "+n+" إضافة مستنية النت";
+    badge.style.display=n?"block":"none";
+  }
+
+  function headersObj(h){
+    const o={};
+    if(!h)return o;
+    if(h instanceof Headers)h.forEach((v,k)=>o[k]=v);
+    else Object.assign(o,h);
+    return o;
+  }
+
+  window.fetch=async function(url,init={}){
+    const method=(init.method||"GET").toUpperCase();
+    const isInsert=method==="POST"&&String(url).includes("/rest/v1/");
+    if(isInsert&&!navigator.onLine){
+      const q=load();
+      q.push({url:String(url),headers:headersObj(init.headers),body:init.body});
+      save(q);show();
+      return new Response("[]",{status:201,headers:{"Content-Type":"application/json"}});
+    }
+    try{
+      return await _fetch(url,init);
+    }catch(e){
+      if(isInsert){
+        const q=load();
+        q.push({url:String(url),headers:headersObj(init.headers),body:init.body});
+        save(q);show();
+        return new Response("[]",{status:201,headers:{"Content-Type":"application/json"}});
+      }
+      throw e;
+    }
+  };
+
+  let syncing=false;
+  async function sync(){
+    if(syncing||!navigator.onLine)return;
+    syncing=true;
+    let q=load();
+    while(q.length&&navigator.onLine){
+      const item=q[0];
+      try{
+        const r=await _fetch(item.url,{method:"POST",headers:item.headers,body:item.body});
+        if(!r.ok)break;
+        q.shift();save(q);show();
+      }catch(e){break;}
+    }
+    syncing=false;show();
+  }
+  window.addEventListener("online",sync);
+  show();sync();
+})();
+</script>
 </body>
 </html>
