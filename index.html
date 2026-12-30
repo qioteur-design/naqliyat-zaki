@@ -589,5 +589,30 @@ function addPdfButtons(){
 new MutationObserver(addPdfButtons).observe(document.body,{childList:true,subtree:true});
 addPdfButtons();
 </script>
+  <script>
+const _mk4=makeExcel;
+makeExcel=function(title,headers,rows,totalRow,filename){
+  if(title.includes("دفعات")||title.includes("تسديد")){
+    const m=title.match(/شهر\s*(\d+)/);
+    const month=m?" عن شهر "+m[1]:"";
+    let company="";
+    const cm=title.match(/شركة\s+([^\-–—]+)/);
+    if(cm)company=cm[1].replace(/شهر\s*\d+/,"").trim();
+    if(!company){
+      document.querySelectorAll("select").forEach(s=>{
+        const label=(s.id+" "+s.name+" "+(s.previousElementSibling?.textContent||""));
+        const val=s.options[s.selectedIndex]?.textContent.trim()||"";
+        if(label.includes("شركة")&&val&&!/الكل|جميع|اختر/.test(val))company=val.replace(/^شركة\s+/,"");
+      });
+    }
+    title="دفعات وتسديد تعبئة السولار"
+      +(company?" لصالح شركة "+company:"")
+      +month;
+    _mk2(title,headers,rows,totalRow,filename);
+    return;
+  }
+  _mk4(title,headers,rows,totalRow,filename);
+};
+</script>
 </body>
 </html>
