@@ -747,5 +747,50 @@ button[data-del]{
   border-radius:8px !important;
 }
 </style>
+  <script>
+async function syncPurchases(){
+  if(!navigator.onLine||typeof sb==="undefined")return;
+  try{
+    const local=JSON.parse(localStorage.getItem("purchases_v1")||"[]");
+    const synced=JSON.parse(localStorage.getItem("purchases_synced_ids")||"[]");
+    const {data:server,error}=await sb.from("purchases").select("*");
+    if(error)return;
+
+    const localIds=local.map(p=>p.id);
+    const serverIds=server.map(p=>Number(p.id));
+
+    const deletedLocally=synced.filter(id=>!localIds.includes(id));
+    if(deletedLocally.length)
+      await sb.from("purchases").delete().in("id",deletedLocally);
+
+    const deletedOnServer=synced.filter(id=>!serverIds.includes(id)&&localIds.includes(id));
+    const kept=local.filter(p=>!deletedOnServer.includes(p.id));
+
+    const toUpload=kept.filter(p=>!serverIds.includes(p.id));
+    if(toUpload.length)
+      await sb.from("purchases").upsert(toUpload.map(p=>({
+        id:p.id,date:p.date,description:p.desc,amount:p.amount
+      })));
+
+    const merged=[
+      ...server.filter(p=>!deletedLocally.includes(Number(p.id)))
+               .map(p=>({id:Number(p.id),date:p.date,desc:p.description,amount:Number(p.amount)})),
+      ...toUpload
+    ];
+    localStorage.setItem("purchases_v1",JSON.stringify(merged));
+    localStorage.setItem("purchases_synced_ids",JSON.stringify(merged.map(p=>p.id)));
+
+    const m=document.getElementById("purMonth");
+    if(m)m.dispatchEvent(new Event("change"));
+  }catch(e){}
+}
+window.addEventListener("online",syncPurchases);
+document.addEventListener("click",e=>{
+  if(e.target.id==="purAdd"||e.target.id==="purNavBtn"||e.target.dataset?.del)
+    setTimeout(syncPurchases,400);
+});
+setInterval(syncPurchases,30000);
+setTimeout(syncPurchases,1500);
+</script>
 </body>
 </html>
