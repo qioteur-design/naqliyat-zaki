@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>نقليات زكي أبو علوان</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.svg">
+<link rel="icon" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
 <meta name="theme-color" content="#1a1a1a">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
@@ -761,6 +762,16 @@ makeExcel=function(title,headers,rows,totalRow,filename){
     if(navigator.vibrate)navigator.vibrate([15,40,15]);
     return r;
   };
+})();
+</script>
+  <script>
+(function(){
+  const img=document.createElement("img");
+  img.src="logo.png";
+  img.alt="اللوجو";
+  img.style.cssText="width:46px;height:46px;border-radius:12px;object-fit:cover;vertical-align:middle;margin-inline-end:10px";
+  const title=document.querySelector("header h1, h1, header");
+  if(title)title.prepend(img);
 })();
 </script>
 </body>
