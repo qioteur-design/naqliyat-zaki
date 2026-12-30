@@ -98,6 +98,115 @@ document.querySelectorAll("nav button").forEach((btn,i)=>{
   btn.innerHTML = `<span class="tile"><svg viewBox="0 0 24 24">${navIcons[i]}</svg></span><span>${label}</span>`;
 });
 </script>
+<style>
+body{background:#f1f7f7}
+.card{border-radius:22px}
+button{background:#075e63}
+.gold{background:#f4b41a;color:#17323a}
+.stat{background:linear-gradient(145deg,#075e63,#0a747a)}
+nav{
+ left:0;right:0;bottom:0;border-radius:22px 22px 0 0;
+ background:#fff;padding:8px 4px 10px;
+ box-shadow:0 -4px 20px #075e6322;
+}
+nav button{color:#5b7377;font-size:12px;padding:2px;gap:3px}
+nav .tile{background:transparent;width:44px;height:34px;box-shadow:none;transform:none}
+nav button.active{color:#075e63}
+nav button.active .tile{background:#e2f0f0;color:#075e63;box-shadow:none;transform:none}
+nav .centerBtn{position:relative}
+nav .centerCircle{
+ width:62px;height:62px;border-radius:50%;background:#f4b41a;color:#17323a;
+ display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:300;
+ margin-top:-34px;border:5px solid #f1f7f7;box-shadow:0 8px 18px #f4b41a66;
+}
+.monthCard{background:linear-gradient(145deg,#075e63,#0a747a);color:#fff;border-radius:26px;padding:20px;margin-bottom:14px}
+.monthCard .big{font-size:34px;font-weight:800}
+.accountRows{background:#fff;border-radius:20px;overflow:hidden;margin-bottom:12px}
+.accountRows div{display:flex;justify-content:space-between;padding:15px;border-bottom:1px solid #e5eeee}
+.accountRows div:last-child{background:#e2f0f0;border:0;font-weight:800;color:#075e63;font-size:19px}
+.totalTable{width:100%;border-collapse:collapse;background:#fff;border-radius:18px;overflow:hidden}
+.totalTable th{background:#e2f0f0;padding:12px;text-align:right}
+.totalTable td{padding:12px;border-top:1px solid #e5eeee}
+.totalTable tr:last-child{background:#e2f0f0;font-weight:800}
+</style>
+
+<script>
+function goPage(name,index){
+  showPage(name,document.querySelectorAll("nav button")[index]);
+}
+const navLabels=["الرئيسية","الحركات","+","الديون","تقارير"];
+const navPages=["home","fuel",null,"debts","more"];
+const navSvg=[
+'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/>',
+'<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
+'',
+'<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/><circle cx="16.5" cy="15" r="1"/>',
+'<path d="M4 20V10M10 20V4M16 20v-8M21 20H3"/>'
+];
+document.querySelectorAll("nav button").forEach((btn,i)=>{
+  if(i===2){
+    btn.className="centerBtn";
+    btn.onclick=()=>fuelForm();
+    btn.innerHTML='<span class="centerCircle">+</span><span>إضافة</span>';
+  }else{
+    btn.onclick=()=>goPage(navPages[i],i);
+    btn.innerHTML='<span class="tile"><svg viewBox="0 0 24 24">'+navSvg[i]+'</svg></span><span>'+navLabels[i]+'</span>';
+  }
+});
+
+function renderHomeV2(){
+  const home=document.querySelector("#page-home");
+  if(!home || typeof F==="undefined")return;
+  const now=new Date(), ym=now.toISOString().slice(0,7);
+  const monthRows=F.filter(x=>String(x.movement_date).startsWith(ym));
+  const monthLiters=sum(monthRows,x=>x.liters), monthTotal=sum(monthRows,x=>x.total);
+  const fuelTotal=sum(F,x=>x.total), liters=sum(F,x=>x.liters), paid=sum(P,x=>x.amount);
+  const remain=prev+fuelTotal-paid;
+  home.innerHTML=`
+  <div style="max-width:640px;margin:auto">
+    <div id="homeStats" style="display:none"></div>
+    <div class="monthCard">
+      <div style="font-weight:800;font-size:19px">الشهر الحالي (${now.getMonth()+1}/${now.getFullYear()})</div>
+      <div class="row" style="margin-top:14px">
+        <div>الكمية (لتر)<div class="big">${fmt(monthLiters)}</div></div>
+        <div>المبلغ<div class="big">${fmt(monthTotal)}</div></div>
+      </div>
+      <div>عدد الحركات: ${monthRows.length}</div>
+    </div>
+
+    <h3>الحساب</h3>
+    <div class="accountRows">
+      <div><span>إجمالي الحركات مع الرصيد السابق</span><b>${fmt(prev+fuelTotal)}</b></div>
+      <div><span>إجمالي المدفوع</span><b>${fmt(paid)}</b></div>
+      <div><span>المبلغ المتبقي</span><span>${fmt(remain)}</span></div>
+    </div>
+    <button class="light" onclick="goPage('fuel',1)">عرض الدفعات وإضافة دفعة</button>
+
+    <h3>المجموع الكلي</h3>
+    <table class="totalTable">
+      <tr><th>البيان</th><th>الكمية (لتر)</th><th>المبلغ</th></tr>
+      <tr><td>الرصيد السابق</td><td>0</td><td>${fmt(prev)}</td></tr>
+      <tr><td>حركات التطبيق</td><td>${fmt(liters)}</td><td>${fmt(fuelTotal)}</td></tr>
+      <tr><td>المجموع الكلي</td><td>${fmt(liters)}</td><td>${fmt(prev+fuelTotal)}</td></tr>
+    </table>
+    <p class="small">عدد حركات التطبيق: ${F.length}</p>
+
+    <button onclick="fuelForm()" style="padding:17px;font-size:19px">+ إضافة حركة تعبئة</button>
+    <button class="light" onclick="goPage('transport',1)" style="padding:17px;font-size:19px">النقليات</button>
+
+    <div class="row" style="align-items:center"><h3>آخر الحركات</h3>
+    <button class="light mini" onclick="goPage('fuel',1)">عرض الكل</button></div>
+    <div class="card" style="margin:0">
+      ${F.slice(0,5).map(m=>`<div class="item"><div><b>${m.vehicle||""} · ${m.driver||""}</b>
+      <div class="small">فاتورة ${m.invoice_no||"-"} · ${m.movement_date}</div></div>
+      <div style="text-align:left"><b>${fmt(m.total)}</b><div class="small">${fmt(m.liters)} لتر</div></div></div>`).join("")||"لا توجد حركات بعد"}
+    </div>
+    <button class="light" onclick="logout()">تسجيل خروج</button>
+  </div>`;
+}
+setInterval(renderHomeV2,1000);
+renderHomeV2();
+</script>
 <body>
 
 <div class="card" id="loginBox">
