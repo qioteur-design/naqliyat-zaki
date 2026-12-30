@@ -493,5 +493,41 @@ function makeExcel(title,headers,rows,totalRow,filename){
   XLSX.writeFile(wb,filename+".xlsx");
 }
 </script>
+  <script>
+const _makeExcel=makeExcel;
+makeExcel=function(title,headers,rows,totalRow,filename){
+  const last=headers.length-1;
+  if(headers.includes("النوع")&&headers.includes("المبلغ")){
+    let debt=0,paid=0;
+    rows.forEach(r=>{
+      const amt=Math.abs(Number(r[last])||0);
+      if(String(r[1]).includes("دين"))debt+=amt;else paid+=amt;
+    });
+    const labelRow=(label,val)=>{
+      const a=Array(headers.length).fill("");
+      a[last-1]=label;a[last]=val;return a;
+    };
+    rows=[...rows,labelRow("إجمالي الدين",debt),labelRow("إجمالي التسديد",paid)];
+    totalRow=labelRow("المتبقي",debt-paid);
+  }else if(totalRow&&totalRow[0]){
+    const a=Array(headers.length).fill("");
+    a[last-1]=totalRow[0];a[last]=totalRow[last];
+    totalRow=a;
+  }
+  _makeExcel(title,headers,rows,totalRow,filename);
+};
+</script>
+  <script>
+const _mk2=makeExcel;
+makeExcel=function(title,headers,rows,totalRow,filename){
+  if(title.includes("ديون")){
+    const name=title.split("ديون")[1].trim();
+    title=(name&&!name.includes("للكل"))
+      ? "كشف الديون المستحقة على "+name+" لصالح زكي أبو علوان"
+      : "كشف الديون المستحقة لصالح زكي أبو علوان";
+  }
+  _mk2(title,headers,rows,totalRow,filename);
+};
+</script>
 </body>
 </html>
