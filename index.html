@@ -283,6 +283,71 @@ if(heroEl){
 }
 document.querySelector("#loginBox h2").textContent="أهلا بعودتك";
 </script>
+  <style>
+#loginHero{
+  background:linear-gradient(160deg,#0b2e4f,#075e63);
+  margin:-14px -14px 0;padding:42px 20px 76px;text-align:center;color:#fff;
+}
+#loginHero .badge{
+  width:108px;height:108px;margin:auto;border-radius:30px;
+  background:rgba(244,180,26,.14);
+  border:2px solid rgba(244,180,26,.55);
+  display:flex;align-items:center;justify-content:center;
+}
+#loginHero .badge svg{width:74px;height:74px}
+#loginHero h1{font-size:26px;margin:20px 0 6px}
+#loginHero p{margin:0;color:#cfe3e4}
+#loginBox{
+  border-radius:34px 34px 24px 24px !important;
+  margin-top:-48px !important;padding:30px 24px !important;
+  position:relative;z-index:2;
+}
+#loginBox h2{font-size:27px;margin-bottom:20px}
+#loginBox label{display:block;margin:14px 4px 2px;color:#334}
+#loginBox input{
+  height:58px;border-radius:16px;background:#f7fbfb;
+  border:1px solid #d7e5e5;padding:14px 16px;
+}
+#loginBox button{
+  height:62px;border-radius:18px;background:#0b2e4f !important;
+  color:#fff !important;font-size:20px;margin-top:24px;
+}
+.loginLink{display:none !important}
+</style>
+<script>
+document.querySelectorAll(".loginLink").forEach(x=>x.remove());
+document.getElementById("loginHero")?.remove();
+
+const box=document.getElementById("loginBox");
+const hero2=document.createElement("div");
+hero2.id="loginHero";
+hero2.innerHTML=`
+<div class="badge">
+<svg viewBox="0 0 24 24" fill="none" stroke="#f4b41a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+<path d="M2.5 6h11v10h-11z" fill="rgba(255,255,255,.08)"/>
+<path d="M13.5 9.5h3.8l3.2 3.2v3.3h-7z" fill="rgba(255,255,255,.08)"/>
+<path d="M5 9.5h5M5 12.5h5" stroke="#fff"/>
+<circle cx="6.7" cy="17.6" r="1.9" fill="#f4b41a" stroke="none"/>
+<circle cx="17" cy="17.6" r="1.9" fill="#f4b41a" stroke="none"/>
+<path d="M2.5 16h2.3M8.6 17.6h6.5M18.9 17.6h1.6"/>
+</svg>
+</div>
+<h1>نقليات زكي أبو علوان</h1>
+<p>سولار · نقليات · ديون</p>`;
+box.parentNode.insertBefore(hero2,box);
+
+box.querySelector("h2").textContent="أهلا بعودتك";
+if(!box.querySelector("label")){
+  document.getElementById("email").insertAdjacentHTML("beforebegin","<label>البريد الإلكتروني</label>");
+  document.getElementById("password").insertAdjacentHTML("beforebegin","<label>كلمة المرور</label>");
+}
+document.getElementById("password").placeholder="";
+box.querySelector("button").textContent="دخول";
+
+setInterval(()=>{
+  hero2.style.display=document.getElementById("app").style.display==="block"?"none":"block";
+},500);
+</script>
 <body>
 
 <div class="card" id="loginBox">
