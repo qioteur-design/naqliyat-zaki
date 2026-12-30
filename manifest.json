@@ -1,0 +1,11 @@
+{
+  "name": "نقليات زكي أبو علوان",
+  "short_name": "علوان",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b2e4f",
+  "theme_color": "#0b2e4f",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
