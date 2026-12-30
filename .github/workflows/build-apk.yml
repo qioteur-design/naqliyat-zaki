@@ -22,7 +22,7 @@ jobs:
         run: |
           npm init -y
           npm install @capacitor/core@6 @capacitor/android@6
-          npm install -D @capacitor/cli@6
+          npm install -D @capacitor/cli@6 @capacitor/assets
           mkdir -p www
           cp index.html www/
           cp manifest.json icon.svg sw.js www/ 2>/dev/null || true
@@ -34,6 +34,9 @@ jobs:
           }
           EOF
           npx cap add android
+          mkdir -p assets
+          cp icon.png assets/icon.png
+          npx capacitor-assets generate --android
           npx cap sync android
 
       - name: بناء APK
