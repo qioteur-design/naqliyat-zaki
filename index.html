@@ -904,5 +904,10 @@ makeExcel=function(title,headers,rows,totalRow,filename){
   show();sync();
 })();
 </script>
+<script>
+setTimeout(()=>{
+  alert("النت: "+(navigator.onLine?"شغال":"طافي")+"\nالمستني: "+(localStorage.getItem("pendingQueue")||"فاضي"));
+},1000);
+</script>
 </body>
 </html>
