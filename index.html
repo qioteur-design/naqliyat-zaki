@@ -792,5 +792,15 @@ document.addEventListener("click",e=>{
 setInterval(syncPurchases,30000);
 setTimeout(syncPurchases,1500);
 </script>
+  <script>
+setTimeout(async()=>{
+  try{
+    alert("sb: "+typeof sb+" | نت: "+navigator.onLine+
+      " | مشتريات محلية: "+(JSON.parse(localStorage.getItem("purchases_v1")||"[]").length));
+    const r=await sb.from("purchases").select("*");
+    alert(JSON.stringify(r).slice(0,600));
+  }catch(e){alert("خطأ: "+e.message);}
+},2000);
+</script>
 </body>
 </html>
