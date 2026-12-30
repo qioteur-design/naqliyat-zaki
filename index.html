@@ -7,118 +7,36 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <style>
-*{box-sizing:border-box}body{font-family:system-ui;background:#eef1f6;margin:0;padding:14px 14px 86px;color:#16233f}
-.card{background:#fff;border-radius:16px;padding:16px;margin:0 auto 12px;max-width:640px;box-shadow:0 2px 10px #0001}
-h2,h3{margin:4px 0 12px}input,select,button{width:100%;padding:12px;margin:5px 0;border:1px solid #ccd3e0;border-radius:10px;font-size:16px;background:#fff}
-button{background:#12294d;color:#fff;border:0;font-weight:bold;cursor:pointer}
-.gold{background:#d9a521;color:#12294d}.light{background:#eef1f6;color:#12294d}.danger{background:#fdecec;color:#c0392b}
+*{box-sizing:border-box}
+body{font-family:system-ui;background:#f1f7f7;margin:0;padding:14px 14px 112px;color:#16233f}
+.card{background:#fff;border-radius:22px;padding:16px;margin:0 auto 12px;max-width:640px;box-shadow:0 2px 10px #075e6314}
+h2,h3{margin:6px 0 12px}
+input,select,button{width:100%;padding:12px;margin:5px 0;border:1px solid #ccd3e0;border-radius:13px;font-size:16px;background:#fff}
+button{background:#075e63;color:#fff;border:0;font-weight:bold;cursor:pointer}
+.gold{background:#f4b41a;color:#17323a}.light{background:#eef6f6;color:#075e63}.danger{background:#fdecec;color:#c0392b}
 .row{display:flex;gap:8px}.row>*{flex:1}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.stat{background:#12294d;color:#fff;border-radius:14px;padding:14px}.stat b{font-size:22px;color:#f2c94c}
+.stat{background:linear-gradient(145deg,#075e63,#0a747a);color:#fff;border-radius:18px;padding:14px}
+.stat b{font-size:22px;color:#f7c948}
 .item{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #edf0f5;padding:10px 0;align-items:center}
 .small{font-size:13px;color:#667}.pos{color:#0a7a42}.neg{color:#c0392b}
-nav{position:fixed;bottom:0;right:0;left:0;background:#12294d;display:flex;z-index:5}
-nav button{flex:1;background:none;border-radius:0;margin:0;padding:13px 2px;font-size:14px}
-nav button.active{color:#f2c94c}.page{display:none}.page.active{display:block}
-.chips{display:flex;gap:8px;overflow:auto}.chips button{width:auto;white-space:nowrap;background:#eef1f6;color:#12294d}
-.chips button.active{background:#d9a521}
-#modal{display:none;position:fixed;inset:0;background:#0008;z-index:9;padding:18px}
-#modalBox{background:#fff;border-radius:16px;padding:16px;max-width:520px;margin:30px auto;max-height:85vh;overflow:auto}
+.page{display:none}.page.active{display:block}
+.chips{display:flex;gap:8px;overflow:auto}.chips button{width:auto;white-space:nowrap;background:#eef6f6;color:#075e63}
+.chips button.active{background:#f4b41a;color:#17323a}
 .mini{width:auto;padding:7px 11px;font-size:14px}
-</style>
-</head>
-<style>
-.logoWrap{text-align:center;margin-bottom:8px}
-.logoBadge{width:86px;height:86px;margin:auto;border-radius:24px;background:linear-gradient(145deg,#12294d,#1d4478);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px #12294d33;border:2px solid #d9a521}
-.logoBadge svg{width:58px;height:58px}
-.logoName{font-weight:800;font-size:20px;color:#12294d;margin-top:8px}
-.logoSub{font-size:13px;color:#8a6d1f;letter-spacing:1px}
-nav button{display:flex;flex-direction:column;align-items:center;gap:3px}
-nav svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.stat{border-radius:18px;background:linear-gradient(145deg,#12294d,#1d4478)}
-button{border-radius:13px}
-.card{border-radius:20px}
-</style>
-<script>
-const truckSVG = `
-<svg viewBox="0 0 24 24" fill="none" stroke="#f2c94c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-<path d="M2 6h12v10H2z"/><path d="M14 10h4l3 3v3h-7z"/>
-<circle cx="6.5" cy="17.5" r="1.8" fill="#f2c94c"/><circle cx="17" cy="17.5" r="1.8" fill="#f2c94c"/>
-<path d="M2 16h2.7M8.3 17.5h6.9M18.8 17.5H21"/>
-</svg>`;
-const logoHTML = `<div class="logoWrap"><div class="logoBadge">${truckSVG}</div>
-<div class="logoName">نقليات زكي أبو علوان</div><div class="logoSub">ZAKI TRANSPORT</div></div>`;
-document.querySelector("#loginBox h2").outerHTML = logoHTML;
-document.querySelector("#page-home .card").insertAdjacentHTML("afterbegin", logoHTML);
 
-const icons = [
-'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/>',
-'<path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16"/><path d="M3 21h14"/><path d="M15 9l3 3v5a2 2 0 0 0 4 0V9.5L19.5 7"/><path d="M8 7h4v4H8z"/>',
-'<path d="M2 6h12v10H2z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
-'<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/><circle cx="16.5" cy="15" r="1"/>',
-'<path d="M4 20V10M10 20V4M16 20v-8M21 20H3"/>'
-];
-document.querySelectorAll("nav button").forEach((btn,i)=>{
-  btn.innerHTML = `<svg viewBox="0 0 24 24">${icons[i]}</svg><span>${btn.textContent}</span>`;
-});
-</script>
-<style>
-nav{
-  left:12px;right:12px;bottom:12px;
-  border-radius:22px;padding:8px 6px;
-  background:rgba(18,41,77,.96);
-  box-shadow:0 10px 28px #12294d55;
-}
-nav button{gap:4px;padding:4px 2px;font-size:12px;color:#c9d4e8}
-nav .tile{
-  width:46px;height:40px;border-radius:14px;
-  display:flex;align-items:center;justify-content:center;
-  background:rgba(255,255,255,.09);
-  transition:.2s;
-}
-nav svg{width:23px;height:23px}
-nav button.active{color:#f2c94c}
-nav button.active .tile{
-  background:linear-gradient(145deg,#f2c94c,#d9a521);
-  color:#12294d;
-  box-shadow:0 6px 14px #d9a52166;
-  transform:translateY(-3px);
-}
-body{padding-bottom:104px}
-</style>
-<script>
-const navIcons = [
-'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/>',
-'<path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16"/><path d="M3 21h14"/><path d="M15 9l3 3v5a2 2 0 0 0 4 0V9.5L19.5 7"/><path d="M8 7h4v4H8z"/>',
-'<path d="M2 6h12v10H2z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
-'<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/><circle cx="16.5" cy="15" r="1"/>',
-'<path d="M4 20V10M10 20V4M16 20v-8M21 20H3"/>'
-];
-document.querySelectorAll("nav button").forEach((btn,i)=>{
-  const label = btn.querySelector("span")?.textContent || btn.textContent.trim();
-  btn.innerHTML = `<span class="tile"><svg viewBox="0 0 24 24">${navIcons[i]}</svg></span><span>${label}</span>`;
-});
-</script>
-<style>
-body{background:#f1f7f7}
-.card{border-radius:22px}
-button{background:#075e63}
-.gold{background:#f4b41a;color:#17323a}
-.stat{background:linear-gradient(145deg,#075e63,#0a747a)}
-nav{
- left:0;right:0;bottom:0;border-radius:22px 22px 0 0;
- background:#fff;padding:8px 4px 10px;
- box-shadow:0 -4px 20px #075e6322;
-}
-nav button{color:#5b7377;font-size:12px;padding:2px;gap:3px}
-nav .tile{background:transparent;width:44px;height:34px;box-shadow:none;transform:none}
-nav button.active{color:#075e63}
-nav button.active .tile{background:#e2f0f0;color:#075e63;box-shadow:none;transform:none}
-nav .centerBtn{position:relative}
-nav .centerCircle{
- width:62px;height:62px;border-radius:50%;background:#f4b41a;color:#17323a;
- display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:300;
- margin-top:-34px;border:5px solid #f1f7f7;box-shadow:0 8px 18px #f4b41a66;
-}
+/* Login */
+#loginHero{background:linear-gradient(160deg,#0b2e4f,#075e63);margin:-14px -14px 0;padding:42px 20px 78px;text-align:center;color:#fff}
+#loginHero .badge{width:108px;height:108px;margin:auto;border-radius:30px;background:rgba(244,180,26,.14);border:2px solid rgba(244,180,26,.55);display:flex;align-items:center;justify-content:center}
+#loginHero .badge svg{width:76px;height:76px}
+#loginHero h1{font-size:26px;margin:20px 0 6px}
+#loginHero p{margin:0;color:#cfe3e4}
+#loginBox{border-radius:34px 34px 24px 24px;margin-top:-50px;padding:30px 24px;position:relative;z-index:2}
+#loginBox h2{font-size:27px;margin-bottom:20px}
+#loginBox label{display:block;margin:14px 4px 2px;color:#334}
+#loginBox input{height:58px;border-radius:16px;background:#f7fbfb;border:1px solid #d7e5e5;padding:14px 16px}
+#loginBox button{height:62px;border-radius:18px;background:#0b2e4f;color:#fff;font-size:20px;margin-top:24px}
+
+/* Home */
 .monthCard{background:linear-gradient(145deg,#075e63,#0a747a);color:#fff;border-radius:26px;padding:20px;margin-bottom:14px}
 .monthCard .big{font-size:34px;font-weight:800}
 .accountRows{background:#fff;border-radius:20px;overflow:hidden;margin-bottom:12px}
@@ -128,242 +46,52 @@ nav .centerCircle{
 .totalTable th{background:#e2f0f0;padding:12px;text-align:right}
 .totalTable td{padding:12px;border-top:1px solid #e5eeee}
 .totalTable tr:last-child{background:#e2f0f0;font-weight:800}
+
+/* Bottom nav squares */
+nav{position:fixed;left:10px;right:10px;bottom:10px;z-index:5;display:flex;gap:6px;
+background:rgba(255,255,255,.97);border:1px solid #dcebea;border-radius:26px;padding:9px 7px;
+box-shadow:0 12px 30px #075e6333}
+nav button{flex:1;height:60px;margin:0;padding:6px 2px;border-radius:18px;background:#eef6f6;
+color:#41676b;font-size:13px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1px solid #dcebea}
+nav svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav button.active{background:linear-gradient(145deg,#075e63,#0a747a);color:#fff;border-color:#075e63;
+box-shadow:0 8px 18px #075e6344;transform:translateY(-4px)}
+nav button:nth-child(3){background:linear-gradient(145deg,#f7c948,#f4b41a);color:#17323a;border-color:#f4b41a}
+nav button:nth-child(3).active{background:linear-gradient(145deg,#075e63,#0a747a);color:#fff}
+
+#modal{display:none;position:fixed;inset:0;background:#0008;z-index:9;padding:18px}
+#modalBox{background:#fff;border-radius:20px;padding:16px;max-width:520px;margin:30px auto;max-height:85vh;overflow:auto}
 </style>
-
-<script>
-function goPage(name,index){
-  showPage(name,document.querySelectorAll("nav button")[index]);
-}
-const navLabels=["الرئيسية","الحركات","+","الديون","تقارير"];
-const navPages=["home","fuel",null,"debts","more"];
-const navSvg=[
-'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/>',
-'<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
-'',
-'<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/><circle cx="16.5" cy="15" r="1"/>',
-'<path d="M4 20V10M10 20V4M16 20v-8M21 20H3"/>'
-];
-document.querySelectorAll("nav button").forEach((btn,i)=>{
-  if(i===2){
-    btn.className="centerBtn";
-    btn.onclick=()=>fuelForm();
-    btn.innerHTML='<span class="centerCircle">+</span><span>إضافة</span>';
-  }else{
-    btn.onclick=()=>goPage(navPages[i],i);
-    btn.innerHTML='<span class="tile"><svg viewBox="0 0 24 24">'+navSvg[i]+'</svg></span><span>'+navLabels[i]+'</span>';
-  }
-});
-
-function renderHomeV2(){
-  const home=document.querySelector("#page-home");
-  if(!home || typeof F==="undefined")return;
-  const now=new Date(), ym=now.toISOString().slice(0,7);
-  const monthRows=F.filter(x=>String(x.movement_date).startsWith(ym));
-  const monthLiters=sum(monthRows,x=>x.liters), monthTotal=sum(monthRows,x=>x.total);
-  const fuelTotal=sum(F,x=>x.total), liters=sum(F,x=>x.liters), paid=sum(P,x=>x.amount);
-  const remain=prev+fuelTotal-paid;
-  home.innerHTML=`
-  <div style="max-width:640px;margin:auto">
-    <div id="homeStats" style="display:none"></div>
-    <div class="monthCard">
-      <div style="font-weight:800;font-size:19px">الشهر الحالي (${now.getMonth()+1}/${now.getFullYear()})</div>
-      <div class="row" style="margin-top:14px">
-        <div>الكمية (لتر)<div class="big">${fmt(monthLiters)}</div></div>
-        <div>المبلغ<div class="big">${fmt(monthTotal)}</div></div>
-      </div>
-      <div>عدد الحركات: ${monthRows.length}</div>
-    </div>
-
-    <h3>الحساب</h3>
-    <div class="accountRows">
-      <div><span>إجمالي الحركات مع الرصيد السابق</span><b>${fmt(prev+fuelTotal)}</b></div>
-      <div><span>إجمالي المدفوع</span><b>${fmt(paid)}</b></div>
-      <div><span>المبلغ المتبقي</span><span>${fmt(remain)}</span></div>
-    </div>
-    <button class="light" onclick="goPage('fuel',1)">عرض الدفعات وإضافة دفعة</button>
-
-    <h3>المجموع الكلي</h3>
-    <table class="totalTable">
-      <tr><th>البيان</th><th>الكمية (لتر)</th><th>المبلغ</th></tr>
-      <tr><td>الرصيد السابق</td><td>0</td><td>${fmt(prev)}</td></tr>
-      <tr><td>حركات التطبيق</td><td>${fmt(liters)}</td><td>${fmt(fuelTotal)}</td></tr>
-      <tr><td>المجموع الكلي</td><td>${fmt(liters)}</td><td>${fmt(prev+fuelTotal)}</td></tr>
-    </table>
-    <p class="small">عدد حركات التطبيق: ${F.length}</p>
-
-    <button onclick="fuelForm()" style="padding:17px;font-size:19px">+ إضافة حركة تعبئة</button>
-    <button class="light" onclick="goPage('transport',1)" style="padding:17px;font-size:19px">النقليات</button>
-
-    <div class="row" style="align-items:center"><h3>آخر الحركات</h3>
-    <button class="light mini" onclick="goPage('fuel',1)">عرض الكل</button></div>
-    <div class="card" style="margin:0">
-      ${F.slice(0,5).map(m=>`<div class="item"><div><b>${m.vehicle||""} · ${m.driver||""}</b>
-      <div class="small">فاتورة ${m.invoice_no||"-"} · ${m.movement_date}</div></div>
-      <div style="text-align:left"><b>${fmt(m.total)}</b><div class="small">${fmt(m.liters)} لتر</div></div></div>`).join("")||"لا توجد حركات بعد"}
-    </div>
-    <button class="light" onclick="logout()">تسجيل خروج</button>
-  </div>`;
-}
-setInterval(renderHomeV2,1000);
-renderHomeV2();
-</script>
-  <style>
-nav{
-  left:10px !important;right:10px !important;bottom:10px !important;
-  background:rgba(255,255,255,.96) !important;
-  border-radius:26px !important;
-  padding:9px 7px !important;
-  gap:6px !important;
-  box-shadow:0 12px 30px #075e6333 !important;
-  border:1px solid #dcebea !important;
-}
-nav button{
-  flex:1 !important;
-  height:58px !important;
-  margin:0 !important;
-  padding:6px 2px !important;
-  border-radius:18px !important;
-  background:#eef6f6 !important;
-  color:#41676b !important;
-  font-size:13px !important;
-  font-weight:700 !important;
-  display:flex !important;
-  flex-direction:column !important;
-  align-items:center !important;
-  justify-content:center !important;
-  gap:3px !important;
-  border:1px solid #dcebea !important;
-}
-nav button .tile{
-  width:auto !important;height:auto !important;
-  background:transparent !important;
-  box-shadow:none !important;transform:none !important;
-}
-nav button svg{width:22px !important;height:22px !important}
-nav button.active{
-  background:linear-gradient(145deg,#075e63,#0a747a) !important;
-  color:#fff !important;
-  border-color:#075e63 !important;
-  box-shadow:0 8px 18px #075e6344 !important;
-  transform:translateY(-4px) !important;
-}
-nav button.active .tile{background:transparent !important;color:#fff !important}
-nav button:nth-child(3){
-  background:linear-gradient(145deg,#f7c948,#f4b41a) !important;
-  color:#17323a !important;
-  border-color:#f4b41a !important;
-}
-body{padding-bottom:108px !important}
-</style>
-  <style>
-#loginHero{
-  background:linear-gradient(160deg,#0b2e4f,#075e63);
-}
-#loginHero .badge{
-  background:rgba(244,180,26,.14);
-  border:2px solid rgba(244,180,26,.55);
-}
-#loginBox button{background:#0b2e4f !important}
-</style>
-<script>
-document.querySelectorAll(".loginLink").forEach(x=>x.remove());
-
-const heroEl=document.getElementById("loginHero");
-if(heroEl){
-  heroEl.querySelector(".badge").innerHTML=`
-  <svg viewBox="0 0 24 24" fill="none" stroke="#f4b41a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M2.5 6h11v10h-11z" fill="rgba(255,255,255,.08)"/>
-    <path d="M13.5 9.5h3.8l3.2 3.2v3.3h-7z" fill="rgba(255,255,255,.08)"/>
-    <path d="M5 9.5h5M5 12.5h5" stroke="#fff"/>
-    <circle cx="6.7" cy="17.6" r="1.9" fill="#f4b41a" stroke="none"/>
-    <circle cx="17" cy="17.6" r="1.9" fill="#f4b41a" stroke="none"/>
-    <path d="M2.5 16h2.3M8.6 17.6h6.5M18.9 17.6h1.6"/>
-  </svg>`;
-  heroEl.querySelector("h1").textContent="نقليات زكي أبو علوان";
-}
-document.querySelector("#loginBox h2").textContent="أهلا بعودتك";
-</script>
-  <style>
-#loginHero{
-  background:linear-gradient(160deg,#0b2e4f,#075e63);
-  margin:-14px -14px 0;padding:42px 20px 76px;text-align:center;color:#fff;
-}
-#loginHero .badge{
-  width:108px;height:108px;margin:auto;border-radius:30px;
-  background:rgba(244,180,26,.14);
-  border:2px solid rgba(244,180,26,.55);
-  display:flex;align-items:center;justify-content:center;
-}
-#loginHero .badge svg{width:74px;height:74px}
-#loginHero h1{font-size:26px;margin:20px 0 6px}
-#loginHero p{margin:0;color:#cfe3e4}
-#loginBox{
-  border-radius:34px 34px 24px 24px !important;
-  margin-top:-48px !important;padding:30px 24px !important;
-  position:relative;z-index:2;
-}
-#loginBox h2{font-size:27px;margin-bottom:20px}
-#loginBox label{display:block;margin:14px 4px 2px;color:#334}
-#loginBox input{
-  height:58px;border-radius:16px;background:#f7fbfb;
-  border:1px solid #d7e5e5;padding:14px 16px;
-}
-#loginBox button{
-  height:62px;border-radius:18px;background:#0b2e4f !important;
-  color:#fff !important;font-size:20px;margin-top:24px;
-}
-.loginLink{display:none !important}
-</style>
-<script>
-document.querySelectorAll(".loginLink").forEach(x=>x.remove());
-document.getElementById("loginHero")?.remove();
-
-const box=document.getElementById("loginBox");
-const hero2=document.createElement("div");
-hero2.id="loginHero";
-hero2.innerHTML=`
-<div class="badge">
-<svg viewBox="0 0 24 24" fill="none" stroke="#f4b41a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-<path d="M2.5 6h11v10h-11z" fill="rgba(255,255,255,.08)"/>
-<path d="M13.5 9.5h3.8l3.2 3.2v3.3h-7z" fill="rgba(255,255,255,.08)"/>
-<path d="M5 9.5h5M5 12.5h5" stroke="#fff"/>
-<circle cx="6.7" cy="17.6" r="1.9" fill="#f4b41a" stroke="none"/>
-<circle cx="17" cy="17.6" r="1.9" fill="#f4b41a" stroke="none"/>
-<path d="M2.5 16h2.3M8.6 17.6h6.5M18.9 17.6h1.6"/>
-</svg>
-</div>
-<h1>نقليات زكي أبو علوان</h1>
-<p>سولار · نقليات · ديون</p>`;
-box.parentNode.insertBefore(hero2,box);
-
-box.querySelector("h2").textContent="أهلا بعودتك";
-if(!box.querySelector("label")){
-  document.getElementById("email").insertAdjacentHTML("beforebegin","<label>البريد الإلكتروني</label>");
-  document.getElementById("password").insertAdjacentHTML("beforebegin","<label>كلمة المرور</label>");
-}
-document.getElementById("password").placeholder="";
-box.querySelector("button").textContent="دخول";
-
-setInterval(()=>{
-  hero2.style.display=document.getElementById("app").style.display==="block"?"none":"block";
-},500);
-</script>
+</head>
 <body>
 
+<div id="loginHero">
+  <div class="badge">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#f4b41a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M2.5 6h11v10h-11z" fill="rgba(255,255,255,.08)"/>
+      <path d="M13.5 9.5h3.8l3.2 3.2v3.3h-7z" fill="rgba(255,255,255,.08)"/>
+      <path d="M5 9.5h5M5 12.5h5" stroke="#fff"/>
+      <circle cx="6.7" cy="17.6" r="1.9" fill="#f4b41a" stroke="none"/>
+      <circle cx="17" cy="17.6" r="1.9" fill="#f4b41a" stroke="none"/>
+      <path d="M2.5 16h2.3M8.6 17.6h6.5M18.9 17.6h1.6"/>
+    </svg>
+  </div>
+  <h1>نقليات زكي أبو علوان</h1>
+  <p>سولار · نقليات · ديون</p>
+</div>
+
 <div class="card" id="loginBox">
-<h2>نقليات زكي أبو علوان</h2>
-<input id="email" type="email" value="raid1975@atomicmail.io">
-<input id="password" type="password" placeholder="كلمة السر">
-<button class="gold" onclick="login()">دخول</button>
-<p id="msg" class="neg"></p>
+  <h2>أهلا بعودتك</h2>
+  <label>البريد الإلكتروني</label>
+  <input id="email" type="email" value="raid1975@atomicmail.io">
+  <label>كلمة المرور</label>
+  <input id="password" type="password">
+  <button onclick="login()">دخول</button>
+  <p id="msg" class="neg"></p>
 </div>
 
 <div id="app" style="display:none">
-
-<section class="page active" id="page-home">
-<div class="card"><h2>الرئيسية</h2><div class="grid" id="homeStats"></div>
-<button class="light" onclick="logout()">تسجيل خروج</button></div>
-</section>
+<section class="page active" id="page-home"><div id="homeContent" style="max-width:640px;margin:auto"></div></section>
 
 <section class="page" id="page-fuel">
 <div class="card"><h2>تعبئة السولار</h2><div class="grid" id="fuelStats"></div>
@@ -405,11 +133,11 @@ setInterval(()=>{
 </section>
 
 <nav>
-<button class="active" onclick="showPage('home',this)">الرئيسية</button>
-<button onclick="showPage('fuel',this)">السولار</button>
-<button onclick="showPage('transport',this)">النقليات</button>
-<button onclick="showPage('debts',this)">الديون</button>
-<button onclick="showPage('more',this)">المزيد</button>
+<button class="active" onclick="showPage('home',this)"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg><span>الرئيسية</span></button>
+<button onclick="showPage('fuel',this)"><svg viewBox="0 0 24 24"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16"/><path d="M3 21h14"/><path d="M15 9l3 3v5a2 2 0 0 0 4 0V9.5L19.5 7"/><path d="M8 7h4v4H8z"/></svg><span>الحركات</span></button>
+<button onclick="showPage('transport',this)"><svg viewBox="0 0 24 24"><path d="M2 6h12v10H2z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><span>النقليات</span></button>
+<button onclick="showPage('debts',this)"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/><circle cx="16.5" cy="15" r="1"/></svg><span>الديون</span></button>
+<button onclick="showPage('more',this)"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M21 20H3"/></svg><span>المزيد</span></button>
 </nav>
 </div>
 
@@ -418,10 +146,11 @@ setInterval(()=>{
 <button class="light" onclick="closeModal()">إلغاء</button></div></div>
 
 <script>
-const sb = supabase.createClient("https://sayjqcymmwjjmldhxyde.supabase.co","sb_publishable_LQWpY3cXw81YZ5YrqgukHQ_G6Afqc3G");
+const sb=supabase.createClient("https://sayjqcymmwjjmldhxyde.supabase.co","sb_publishable_LQWpY3cXw81YZ5YrqgukHQ_G6Afqc3G");
 const $=id=>document.getElementById(id);
 const today=()=>new Date().toISOString().slice(0,10);
 const fmt=n=>Number(n||0).toLocaleString("en-US",{maximumFractionDigits:2});
+const sum=(a,f)=>a.reduce((s,x)=>s+Number(f(x)||0),0);
 let V=[],D=[],C=[],F=[],P=[],T=[],DP=[],DE=[],prev=0,companyId=null,modalCb=null;
 
 async function login(){
@@ -434,30 +163,63 @@ function showPage(name,btn){
  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
  $("page-"+name).classList.add("active");
  document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
- btn.classList.add("active");window.scrollTo(0,0);
+ if(btn)btn.classList.add("active");
+ window.scrollTo(0,0);
 }
+function goPage(name,index){showPage(name,document.querySelectorAll("nav button")[index]);}
 async function start(){
- $("loginBox").style.display="none";$("app").style.display="block";await load();
+ $("loginHero").style.display="none";$("loginBox").style.display="none";$("app").style.display="block";
+ await load();
 }
 async function load(){
  const tables=["vehicles","drivers","companies","fuel_movements","fuel_payments","transports","debt_people","debt_entries","app_settings"];
  const r=await Promise.all(tables.map(t=>sb.from(t).select("*").order("created_at",{ascending:false})));
- for(const x of r) if(x.error){alert(x.error.message);return;}
+ for(const x of r)if(x.error){alert(x.error.message);return;}
  [V,D,C,F,P,T,DP,DE]=r.slice(0,8).map(x=>x.data);
  const s=r[8].data.find(x=>x.key==="prev_balance");prev=s?Number(s.value):0;
  $("prevBalance").value=prev;
  if(!companyId&&C.length)companyId=C[0].id;
  render();
 }
-function sum(a,f){return a.reduce((s,x)=>s+Number(f(x)||0),0);}
 function render(){
- const fuelTotal=sum(F,x=>x.total),paid=sum(P,x=>x.amount),remain=prev+fuelTotal-paid;
- const debts=sum(DE.filter(x=>x.entry_type==="debt"),x=>x.amount)-sum(DE.filter(x=>x.entry_type==="payment"),x=>x.amount);
- $("homeStats").innerHTML=`
- <div class="stat">متبقي السولار<br><b>${fmt(remain)}</b></div>
- <div class="stat">إجمالي النقليات<br><b>${fmt(sum(T,x=>x.price))}</b></div>
- <div class="stat">ديون عند الناس<br><b>${fmt(debts)}</b></div>
- <div class="stat">حركات تعبئة<br><b>${F.length}</b></div>`;
+ const now=new Date(),ym=now.toISOString().slice(0,7);
+ const monthRows=F.filter(x=>String(x.movement_date).startsWith(ym));
+ const fuelTotal=sum(F,x=>x.total),liters=sum(F,x=>x.liters),paid=sum(P,x=>x.amount);
+ const remain=prev+fuelTotal-paid;
+ $("homeContent").innerHTML=`
+ <div class="monthCard">
+  <div style="font-weight:800;font-size:19px">الشهر الحالي (${now.getMonth()+1}/${now.getFullYear()})</div>
+  <div class="row" style="margin-top:14px">
+   <div>الكمية (لتر)<div class="big">${fmt(sum(monthRows,x=>x.liters))}</div></div>
+   <div>المبلغ<div class="big">${fmt(sum(monthRows,x=>x.total))}</div></div>
+  </div><div>عدد الحركات: ${monthRows.length}</div>
+ </div>
+ <h3>الحساب</h3>
+ <div class="accountRows">
+  <div><span>إجمالي الحركات مع الرصيد السابق</span><b>${fmt(prev+fuelTotal)}</b></div>
+  <div><span>إجمالي المدفوع</span><b>${fmt(paid)}</b></div>
+  <div><span>المبلغ المتبقي</span><span>${fmt(remain)}</span></div>
+ </div>
+ <button class="light" onclick="goPage('fuel',1)">عرض الدفعات وإضافة دفعة</button>
+ <h3>المجموع الكلي</h3>
+ <table class="totalTable">
+  <tr><th>البيان</th><th>الكمية (لتر)</th><th>المبلغ</th></tr>
+  <tr><td>الرصيد السابق</td><td>0</td><td>${fmt(prev)}</td></tr>
+  <tr><td>حركات التطبيق</td><td>${fmt(liters)}</td><td>${fmt(fuelTotal)}</td></tr>
+  <tr><td>المجموع الكلي</td><td>${fmt(liters)}</td><td>${fmt(prev+fuelTotal)}</td></tr>
+ </table>
+ <p class="small">عدد حركات التطبيق: ${F.length}</p>
+ <button onclick="fuelForm()" style="padding:17px;font-size:19px">+ إضافة حركة تعبئة</button>
+ <button class="light" onclick="goPage('transport',2)" style="padding:17px;font-size:19px">النقليات</button>
+ <div class="row" style="align-items:center"><h3>آخر الحركات</h3>
+ <button class="light mini" onclick="goPage('fuel',1)">عرض الكل</button></div>
+ <div class="card" style="margin:0">
+ ${F.slice(0,5).map(m=>`<div class="item"><div><b>${m.vehicle||""} · ${m.driver||""}</b>
+ <div class="small">فاتورة ${m.invoice_no||"-"} · ${m.movement_date}</div></div>
+ <div style="text-align:left"><b>${fmt(m.total)}</b><div class="small">${fmt(m.liters)} لتر</div></div></div>`).join("")||"لا توجد حركات بعد"}
+ </div>
+ <button class="light" onclick="logout()">تسجيل خروج</button>`;
+
  $("fuelStats").innerHTML=`
  <div class="stat">رصيد سابق<br><b>${fmt(prev)}</b></div>
  <div class="stat">إجمالي التعبئة<br><b>${fmt(fuelTotal)}</b></div>
@@ -521,7 +283,6 @@ function openModal(title,fields,cb){
 function closeModal(){$("modal").style.display="none";}
 function vals(names){const o={};names.forEach(n=>o[n]=$("f_"+n).value);return o;}
 async function submitModal(){if(modalCb)await modalCb();}
-
 function fuelForm(){
  openModal("إضافة حركة تعبئة",[
   {name:"invoice_no",label:"رقم الفاتورة"},
@@ -572,8 +333,6 @@ async function savePrev(){
  const {error}=await sb.from("app_settings").upsert({user_id:data.user.id,key:"prev_balance",value:$("prevBalance").value},{onConflict:"user_id,key"});
  if(error)alert(error.message);else{alert("تم الحفظ");load();}
 }
-
-/* Excel */
 function monthsTitle(rows,dateField){
  const months=[...new Set(rows.map(x=>Number(String(x[dateField]).slice(5,7))))].sort((a,b)=>a-b);
  return months.length?" - شهر "+months.join(" / "):"";
@@ -583,11 +342,9 @@ function inRange(rows,field,from,to){
  .sort((a,b)=>String(a[field]).localeCompare(String(b[field])));
 }
 function makeExcel(title,headers,rows,totalRow,filename){
- const aoa=[[title],[],headers,...rows,totalRow];
- const ws=XLSX.utils.aoa_to_sheet(aoa);
+ const ws=XLSX.utils.aoa_to_sheet([[title],[],headers,...rows,totalRow]);
  ws["!merges"]=[{s:{r:0,c:0},e:{r:0,c:headers.length-1}}];
- ws["!cols"]=headers.map(()=>({wch:18}));
- ws["!cols"][0]={wch:34};
+ ws["!cols"]=headers.map(()=>({wch:18}));ws["!cols"][0]={wch:34};
  const wb=XLSX.utils.book_new();
  XLSX.utils.book_append_sheet(wb,ws,"كشف");
  XLSX.writeFile(wb,filename+".xlsx");
@@ -633,7 +390,6 @@ function exportDebts(){
  rows.map(x=>[(DP.find(p=>p.id===x.person_id)||{}).name,x.entry_date,x.entry_type==="debt"?"دين":"تسديد",x.description,Number(x.amount)]),
  ["المتبقي الكلي","","","",sum(rows.filter(x=>x.entry_type==="debt"),x=>x.amount)-sum(rows.filter(x=>x.entry_type==="payment"),x=>x.amount)],"الديون");
 }
-
 sb.auth.getSession().then(({data})=>{if(data.session)start();});
 </script>
 </body>
