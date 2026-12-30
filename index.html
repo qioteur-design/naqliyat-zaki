@@ -767,7 +767,7 @@ setTimeout(syncPurchases,1500);
     if(ctx.state==="suspended")ctx.resume();
     return ctx;
   }
-  function tone(freq,dur=0.07,delay=0,vol=0.22,type="triangle"){
+  function tone(freq,dur=0.09,delay=0,vol=0.32,type="square"){
     try{
       const c=ac(),t=c.currentTime+delay;
       const o=c.createOscillator(),g=c.createGain();
@@ -780,9 +780,9 @@ setTimeout(syncPurchases,1500);
       o.start(t);o.stop(t+dur);
     }catch(e){}
   }
-  const tick=()=>tone(1400,0.045,0,0.25);
-  const success=()=>{tone(659,0.12,0,0.2,"sine");tone(880,0.14,0.09,0.2,"sine");tone(1318,0.2,0.18,0.18,"sine");};
-  const error=()=>tone(200,0.15,0,0.2,"square");
+  const tick=()=>tone(950,0.09,0,0.32,"square");
+  const success=()=>{tone(659,0.16,0,0.3,"sine");tone(880,0.18,0.12,0.3,"sine");tone(1318,0.28,0.24,0.28,"sine");};
+  const error=()=>tone(200,0.2,0,0.3,"square");
 
   document.addEventListener("click",e=>{
     const btn=e.target.closest("button");
@@ -793,7 +793,7 @@ setTimeout(syncPurchases,1500);
       ok?setTimeout(success,150):error();
       return;
     }
-    if(btn.dataset.del||btn.textContent.includes("حذف"))tone(300,0.09,0,0.2);
+    if(btn.dataset.del||btn.textContent.includes("حذف"))tone(300,0.12,0,0.3,"square");
     else tick();
     if(navigator.vibrate)navigator.vibrate(8);
   },true);
@@ -806,19 +806,6 @@ setTimeout(syncPurchases,1500);
     return r;
   };
 })();
-</script>
-  <script>
-document.addEventListener("click",function test(){
-  document.removeEventListener("click",test);
-  try{
-    const c=new (window.AudioContext||window.webkitAudioContext)();
-    const o=c.createOscillator(),g=c.createGain();
-    o.type="square";o.frequency.value=880;g.gain.value=0.4;
-    o.connect(g);g.connect(c.destination);
-    o.start();o.stop(c.currentTime+0.4);
-    alert("حالة الصوت: "+c.state);
-  }catch(e){alert("خطأ: "+e.message);}
-});
 </script>
 </body>
 </html>
