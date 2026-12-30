@@ -453,5 +453,45 @@ sb.auth.getSession().then(({data})=>{
  if(data.session){userId=data.session.user.id;localStorage.setItem("alwan_user",userId);start();}
 });
 </script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script>
+function makeExcel(title,headers,rows,totalRow,filename){
+  const data=[[title],[],headers,...rows,totalRow];
+  const ws=XLSX.utils.aoa_to_sheet(data);
+  const lastRow=data.length-1,lastCol=headers.length-1;
+  ws["!merges"]=[{s:{r:0,c:0},e:{r:0,c:lastCol}}];
+  const widths={"التاريخ":15,"البيان":36,"الاسم":24,"النوع":13,"المبلغ":16,"رقم الفاتورة":16,"السيارة":16,"السائق":20,"الكمية باللتر":16,"سعر اللتر":14,"طريقة الدفع":16,"ملاحظة":24,"سعر النقلة":16};
+  ws["!cols"]=headers.map(h=>({wch:widths[h]||17}));
+  ws["!rows"]=data.map((r,i)=>({hpt:i===0?36:i===1?8:24}));
+  ws["!sheetViews"]=[{rightToLeft:true}];
+  ws["!pageSetup"]={orientation:"landscape",paperSize:9,fitToPage:true};
+  ws["!sheetPr"]={pageSetUpPr:{fitToPage:true}};
+  const border={top:{style:"thin",color:{rgb:"BFD9D9"}},bottom:{style:"thin",color:{rgb:"BFD9D9"}},left:{style:"thin",color:{rgb:"BFD9D9"}},right:{style:"thin",color:{rgb:"BFD9D9"}}};
+  for(let r=0;r<=lastRow;r++){
+    for(let c=0;c<=lastCol;c++){
+      const ref=XLSX.utils.encode_cell({r,c});
+      if(!ws[ref])ws[ref]={t:"s",v:""};
+      const cell=ws[ref];
+      if(r===0){
+        cell.s={font:{sz:16,bold:true,color:{rgb:"FFFFFF"}},fill:{fgColor:{rgb:"0B2E4F"}},alignment:{horizontal:"center",vertical:"center"}};
+      }else if(r===2){
+        cell.s={font:{sz:13,bold:true,color:{rgb:"FFFFFF"}},fill:{fgColor:{rgb:"075E63"}},alignment:{horizontal:"center",vertical:"center",wrapText:true},border};
+      }else if(r>2){
+        const isTotal=r===lastRow;
+        cell.s={
+          font:{sz:13,bold:isTotal,color:{rgb:"16233F"}},
+          fill:{fgColor:{rgb:isTotal?"F4B41A":(r%2?"FFFFFF":"EEF6F6")}},
+          alignment:{horizontal:"center",vertical:"center",wrapText:true},
+          border
+        };
+        if(typeof cell.v==="number")cell.z='#,##0.00';
+      }
+    }
+  }
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,"كشف");
+  XLSX.writeFile(wb,filename+".xlsx");
+}
+</script>
 </body>
 </html>
