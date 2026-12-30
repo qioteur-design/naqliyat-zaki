@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>نقليات زكي أبو علوان</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<meta name="theme-color" content="#0b2e4f">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <style>
@@ -23,8 +26,9 @@ button{background:#075e63;color:#fff;border:0;font-weight:bold;cursor:pointer}
 .chips{display:flex;gap:8px;overflow:auto}.chips button{width:auto;white-space:nowrap;background:#eef6f6;color:#075e63}
 .chips button.active{background:#f4b41a;color:#17323a}
 .mini{width:auto;padding:7px 11px;font-size:14px}
-
-/* Login */
+#syncBar{max-width:640px;margin:0 auto 12px;padding:11px 14px;border-radius:16px;font-weight:bold;text-align:center;display:none}
+#syncBar.off{display:block;background:#fff3cd;color:#7a5b00}
+#syncBar.pend{display:block;background:#e2f0f0;color:#075e63}
 #loginHero{background:linear-gradient(160deg,#0b2e4f,#075e63);margin:-14px -14px 0;padding:42px 20px 78px;text-align:center;color:#fff}
 #loginHero .badge{width:108px;height:108px;margin:auto;border-radius:30px;background:rgba(244,180,26,.14);border:2px solid rgba(244,180,26,.55);display:flex;align-items:center;justify-content:center}
 #loginHero .badge svg{width:76px;height:76px}
@@ -35,8 +39,6 @@ button{background:#075e63;color:#fff;border:0;font-weight:bold;cursor:pointer}
 #loginBox label{display:block;margin:14px 4px 2px;color:#334}
 #loginBox input{height:58px;border-radius:16px;background:#f7fbfb;border:1px solid #d7e5e5;padding:14px 16px}
 #loginBox button{height:62px;border-radius:18px;background:#0b2e4f;color:#fff;font-size:20px;margin-top:24px}
-
-/* Home */
 .monthCard{background:linear-gradient(145deg,#075e63,#0a747a);color:#fff;border-radius:26px;padding:20px;margin-bottom:14px}
 .monthCard .big{font-size:34px;font-weight:800}
 .accountRows{background:#fff;border-radius:20px;overflow:hidden;margin-bottom:12px}
@@ -46,19 +48,12 @@ button{background:#075e63;color:#fff;border:0;font-weight:bold;cursor:pointer}
 .totalTable th{background:#e2f0f0;padding:12px;text-align:right}
 .totalTable td{padding:12px;border-top:1px solid #e5eeee}
 .totalTable tr:last-child{background:#e2f0f0;font-weight:800}
-
-/* Bottom nav squares */
-nav{position:fixed;left:10px;right:10px;bottom:10px;z-index:5;display:flex;gap:6px;
-background:rgba(255,255,255,.97);border:1px solid #dcebea;border-radius:26px;padding:9px 7px;
-box-shadow:0 12px 30px #075e6333}
-nav button{flex:1;height:60px;margin:0;padding:6px 2px;border-radius:18px;background:#eef6f6;
-color:#41676b;font-size:13px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1px solid #dcebea}
+nav{position:fixed;left:10px;right:10px;bottom:10px;z-index:5;display:flex;gap:6px;background:rgba(255,255,255,.97);border:1px solid #dcebea;border-radius:26px;padding:9px 7px;box-shadow:0 12px 30px #075e6333}
+nav button{flex:1;height:60px;margin:0;padding:6px 2px;border-radius:18px;background:#eef6f6;color:#41676b;font-size:13px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1px solid #dcebea}
 nav svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-nav button.active{background:linear-gradient(145deg,#075e63,#0a747a);color:#fff;border-color:#075e63;
-box-shadow:0 8px 18px #075e6344;transform:translateY(-4px)}
+nav button.active{background:linear-gradient(145deg,#075e63,#0a747a);color:#fff;border-color:#075e63;box-shadow:0 8px 18px #075e6344;transform:translateY(-4px)}
 nav button:nth-child(3){background:linear-gradient(145deg,#f7c948,#f4b41a);color:#17323a;border-color:#f4b41a}
 nav button:nth-child(3).active{background:linear-gradient(145deg,#075e63,#0a747a);color:#fff}
-
 #modal{display:none;position:fixed;inset:0;background:#0008;z-index:9;padding:18px}
 #modalBox{background:#fff;border-radius:20px;padding:16px;max-width:520px;margin:30px auto;max-height:85vh;overflow:auto}
 </style>
@@ -91,6 +86,7 @@ nav button:nth-child(3).active{background:linear-gradient(145deg,#075e63,#0a747a
 </div>
 
 <div id="app" style="display:none">
+<div id="syncBar"></div>
 <section class="page active" id="page-home"><div id="homeContent" style="max-width:640px;margin:auto"></div></section>
 
 <section class="page" id="page-fuel">
@@ -151,11 +147,46 @@ const $=id=>document.getElementById(id);
 const today=()=>new Date().toISOString().slice(0,10);
 const fmt=n=>Number(n||0).toLocaleString("en-US",{maximumFractionDigits:2});
 const sum=(a,f)=>a.reduce((s,x)=>s+Number(f(x)||0),0);
-let V=[],D=[],C=[],F=[],P=[],T=[],DP=[],DE=[],prev=0,companyId=null,modalCb=null;
+let V=[],D=[],C=[],F=[],P=[],T=[],DP=[],DE=[],prev=0,companyId=null,modalCb=null,userId=localStorage.getItem("alwan_user")||null;
+let queue=JSON.parse(localStorage.getItem("alwan_queue")||"[]");
+
+function saveQueue(){localStorage.setItem("alwan_queue",JSON.stringify(queue));updateSyncBar();}
+function saveCache(){localStorage.setItem("alwan_cache",JSON.stringify({V,D,C,F,P,T,DP,DE,prev,companyId}));}
+function loadCache(){
+ try{const c=JSON.parse(localStorage.getItem("alwan_cache")||"null");if(!c)return;
+ V=c.V||[];D=c.D||[];C=c.C||[];F=c.F||[];P=c.P||[];T=c.T||[];DP=c.DP||[];DE=c.DE||[];prev=c.prev||0;companyId=c.companyId||null;
+ $("prevBalance").value=prev;}catch(e){}
+}
+function updateSyncBar(){
+ const bar=$("syncBar");if(!bar)return;
+ if(!navigator.onLine){bar.className="off";bar.textContent="بدون نت، شغال أوفلاين"+(queue.length?" · "+queue.length+" عملية ناطرة المزامنة":"");}
+ else if(queue.length){bar.className="pend";bar.textContent="عم يزامن "+queue.length+" عملية...";}
+ else{bar.className="";bar.textContent="";}
+}
+window.addEventListener("offline",updateSyncBar);
+window.addEventListener("online",()=>{updateSyncBar();load();});
+
+async function syncQueue(){
+ if(!navigator.onLine||!queue.length){updateSyncBar();return;}
+ updateSyncBar();
+ while(queue.length){
+  const op=queue[0];let error=null;
+  try{
+   if(op.type==="insert")({error}=await sb.from(op.table).insert(op.row));
+   else if(op.type==="delete")({error}=await sb.from(op.table).delete().eq("id",op.id));
+   else if(op.type==="upsert")({error}=await sb.from(op.table).upsert(op.row,{onConflict:"user_id,key"}));
+  }catch(e){error=e;}
+  if(error&&!(error.code==="23505"))break;
+  queue.shift();saveQueue();
+ }
+ updateSyncBar();
+}
+function getArr(table){return{vehicles:V,drivers:D,companies:C,fuel_movements:F,fuel_payments:P,transports:T,debt_people:DP,debt_entries:DE}[table];}
 
 async function login(){
- const {error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
+ const {data,error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
  if(error){$("msg").textContent="خطأ بالدخول: "+error.message;return;}
+ userId=data.user.id;localStorage.setItem("alwan_user",userId);
  start();
 }
 async function logout(){await sb.auth.signOut();location.reload();}
@@ -169,17 +200,23 @@ function showPage(name,btn){
 function goPage(name,index){showPage(name,document.querySelectorAll("nav button")[index]);}
 async function start(){
  $("loginHero").style.display="none";$("loginBox").style.display="none";$("app").style.display="block";
+ loadCache();render();updateSyncBar();
  await load();
 }
 async function load(){
+ loadCache();render();updateSyncBar();
+ if(!navigator.onLine)return;
+ await syncQueue();
  const tables=["vehicles","drivers","companies","fuel_movements","fuel_payments","transports","debt_people","debt_entries","app_settings"];
- const r=await Promise.all(tables.map(t=>sb.from(t).select("*").order("created_at",{ascending:false})));
- for(const x of r)if(x.error){alert(x.error.message);return;}
+ let r;
+ try{r=await Promise.all(tables.map(t=>sb.from(t).select("*").order("created_at",{ascending:false})));}
+ catch(e){updateSyncBar();return;}
+ if(r.some(x=>x.error)){updateSyncBar();return;}
  [V,D,C,F,P,T,DP,DE]=r.slice(0,8).map(x=>x.data);
  const s=r[8].data.find(x=>x.key==="prev_balance");prev=s?Number(s.value):0;
  $("prevBalance").value=prev;
- if(!companyId&&C.length)companyId=C[0].id;
- render();
+ if(!C.find(c=>c.id===companyId))companyId=C.length?C[0].id:null;
+ saveCache();render();updateSyncBar();
 }
 function render(){
  const now=new Date(),ym=now.toISOString().slice(0,7);
@@ -232,7 +269,7 @@ function render(){
  <div class="small">${m.payment_date} | ${m.method||""} | ${m.note||""}</div></div>
  <button class="mini danger" onclick="del('fuel_payments','${m.id}')">حذف</button></div>`).join("")||"لا توجد دفعات";
 
- $("companyChips").innerHTML=C.map(c=>`<button class="${c.id===companyId?"active":""}" onclick="companyId='${c.id}';render()">${c.name}</button>`).join("")||"ضيف شركة من المزيد";
+ $("companyChips").innerHTML=C.map(c=>`<button class="${c.id===companyId?"active":""}" onclick="companyId='${c.id}';saveCache();render()">${c.name}</button>`).join("")||"ضيف شركة من المزيد";
  const tr=T.filter(x=>x.company_id===companyId);
  $("transportTotal").textContent=fmt(sum(tr,x=>x.price));
  $("transportList").innerHTML=tr.map(m=>`<div class="item"><div><b>${fmt(m.price)}</b>
@@ -264,13 +301,29 @@ function reportBy(title,a,key,val){
 }
 async function del(table,id){
  if(!confirm("متأكد من الحذف؟"))return;
- const {error}=await sb.from(table).delete().eq("id",id);
- if(error)alert(error.message);else load();
+ const arr=getArr(table),i=arr.findIndex(x=>x.id===id);
+ if(i>-1)arr.splice(i,1);
+ if(table==="debt_people")DE=DE.filter(x=>x.person_id!==id);
+ saveCache();render();
+ const qi=queue.findIndex(op=>op.type==="insert"&&op.table===table&&op.row.id===id);
+ if(qi>-1){queue.splice(qi,1);saveQueue();return;}
+ if(navigator.onLine){
+  try{const {error}=await sb.from(table).delete().eq("id",id);if(error)throw error;}
+  catch(e){queue.push({type:"delete",table,id});saveQueue();}
+ }else{queue.push({type:"delete",table,id});saveQueue();}
 }
 async function insert(table,row){
- const {error}=await sb.from(table).insert(row);
- if(error){alert(error.message);return false;}
- closeModal();await load();return true;
+ row.id=row.id||crypto.randomUUID();
+ row.created_at=row.created_at||new Date().toISOString();
+ if(userId&&!row.user_id)row.user_id=userId;
+ const arr=getArr(table);if(arr)arr.unshift(row);
+ if(table==="companies"&&!companyId)companyId=row.id;
+ saveCache();render();closeModal();
+ if(navigator.onLine){
+  try{const {error}=await sb.from(table).insert(row);if(error)throw error;}
+  catch(e){queue.push({type:"insert",table,row});saveQueue();}
+ }else{queue.push({type:"insert",table,row});saveQueue();}
+ return true;
 }
 function openModal(title,fields,cb){
  $("modalTitle").textContent=title;modalCb=cb;
@@ -329,9 +382,12 @@ async function addNamed(table,input){
  const name=$(input).value.trim();if(!name)return;$(input).value="";await insert(table,{name});
 }
 async function savePrev(){
- const {data}=await sb.auth.getUser();
- const {error}=await sb.from("app_settings").upsert({user_id:data.user.id,key:"prev_balance",value:$("prevBalance").value},{onConflict:"user_id,key"});
- if(error)alert(error.message);else{alert("تم الحفظ");load();}
+ prev=Number($("prevBalance").value||0);saveCache();render();
+ const row={user_id:userId,key:"prev_balance",value:String(prev)};
+ if(navigator.onLine){
+  try{const {error}=await sb.from("app_settings").upsert(row,{onConflict:"user_id,key"});if(error)throw error;alert("تم الحفظ");}
+  catch(e){queue.push({type:"upsert",table:"app_settings",row});saveQueue();}
+ }else{queue.push({type:"upsert",table:"app_settings",row});saveQueue();alert("انحفظ على التلفون، وبيتزامن لما يرجع النت");}
 }
 function monthsTitle(rows,dateField){
  const months=[...new Set(rows.map(x=>Number(String(x[dateField]).slice(5,7))))].sort((a,b)=>a-b);
@@ -390,7 +446,12 @@ function exportDebts(){
  rows.map(x=>[(DP.find(p=>p.id===x.person_id)||{}).name,x.entry_date,x.entry_type==="debt"?"دين":"تسديد",x.description,Number(x.amount)]),
  ["المتبقي الكلي","","","",sum(rows.filter(x=>x.entry_type==="debt"),x=>x.amount)-sum(rows.filter(x=>x.entry_type==="payment"),x=>x.amount)],"الديون");
 }
-sb.auth.getSession().then(({data})=>{if(data.session)start();});
+if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
+ navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+sb.auth.getSession().then(({data})=>{
+ if(data.session){userId=data.session.user.id;localStorage.setItem("alwan_user",userId);start();}
+});
 </script>
 </body>
 </html>
