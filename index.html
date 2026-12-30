@@ -719,70 +719,26 @@ makeExcel=function(title,headers,rows,totalRow,filename){
 })();
 </script>
 <script>
-let syncing=false;
-async function syncPurchases(){
-  if(syncing||!navigator.onLine||typeof sb==="undefined")return;
-  syncing=true;
-  try{
-    const local=JSON.parse(localStorage.getItem("purchases_v1")||"[]");
-    const synced=JSON.parse(localStorage.getItem("purchases_synced_ids")||"[]");
-    const {data:server,[STRIPPED] sb.from("purchases").select("*");
-    if(error)return;
-    const localIds=local.map(p=>p.id);
-    const serverIds=server.map(p=>Number(p.id));
-    const deletedLocally=synced.filter(id=>!localIds.includes(id));
-    if(deletedLocally.length)
-      await sb.from("purchases").delete().in("id",deletedLocally);
-    const deletedOnServer=synced.filter(id=>!serverIds.includes(id)&&localIds.includes(id));
-    const kept=local.filter(p=>!deletedOnServer.includes(p.id));
-    const toUpload=kept.filter(p=>!serverIds.includes(p.id));
-    if(toUpload.length)
-      await sb.from("purchases").upsert(toUpload.map(p=>({
-        id:p.id,date:p.date,description:p.desc,amount:p.amount
-      })));
-    const merged=[
-      ...server.filter(p=>!deletedLocally.includes(Number(p.id)))
-               .map(p=>({id:Number(p.id),date:p.date,desc:p.description,amount:Number(p.amount)})),
-      ...toUpload
-    ];
-    localStorage.setItem("purchases_v1",JSON.stringify(merged));
-    localStorage.setItem("purchases_synced_ids",JSON.stringify(merged.map(p=>p.id)));
-    const m=document.getElementById("purMonth");
-    if(m)m.dispatchEvent(new Event("change"));
-  }catch(e){}
-  finally{syncing=false;}
-}
-window.addEventListener("online",syncPurchases);
-document.addEventListener("click",e=>{
-  if(e.target.id==="purAdd"||e.target.id==="purNavBtn"||e.target.dataset?.del)
-    setTimeout(syncPurchases,400);
-});
-setInterval(syncPurchases,30000);
-setTimeout(syncPurchases,1500);
- <script>
 (function(){
-  let ctx=null;
-  function ac(){
-    ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();
-    if(ctx.state==="suspended")ctx.resume();
-    return ctx;
+  function pop(freq,dur=0.14,delay=0,vol=0.6){
+    setTimeout(()=>{
+      try{
+        const c=new (window.AudioContext||window.webkitAudioContext)();
+        const t=c.currentTime;
+        const o=c.createOscillator(),g=c.createGain();
+        o.type="sine";
+        o.frequency.setValueAtTime(freq,t);
+        o.frequency.exponentialRampToValueAtTime(freq*0.35,t+dur);
+        g.gain.setValueAtTime(vol,t);
+        g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+        o.connect(g);g.connect(c.destination);
+        o.start(t);o.stop(t+dur);
+      }catch(e){}
+    },delay);
   }
-  function tone(freq,dur=0.09,delay=0,vol=0.32,type="square"){
-    try{
-      const c=ac(),t=c.currentTime+delay;
-      const o=c.createOscillator(),g=c.createGain();
-      o.type=type;
-      o.frequency.setValueAtTime(freq,t);
-      o.frequency.exponentialRampToValueAtTime(freq*0.6,t+dur);
-      g.gain.setValueAtTime(vol,t);
-      g.gain.exponentialRampToValueAtTime(0.001,t+dur);
-      o.connect(g);g.connect(c.destination);
-      o.start(t);o.stop(t+dur);
-    }catch(e){}
-  }
-  const tick=()=>tone(950,0.09,0,0.32,"square");
-  const success=()=>{tone(659,0.16,0,0.3,"sine");tone(880,0.18,0.12,0.3,"sine");tone(1318,0.28,0.24,0.28,"sine");};
-  const error=()=>tone(200,0.2,0,0.3,"square");
+  const tick=()=>pop(700,0.14,0,0.6);
+  const success=()=>{pop(784,0.18,0,0.5);pop(1046,0.22,130,0.5);};
+  const error=()=>pop(220,0.25,0,0.5);
 
   document.addEventListener("click",e=>{
     const btn=e.target.closest("button");
@@ -793,7 +749,7 @@ setTimeout(syncPurchases,1500);
       ok?setTimeout(success,150):error();
       return;
     }
-    if(btn.dataset.del||btn.textContent.includes("حذف"))tone(300,0.12,0,0.3,"square");
+    if(btn.dataset.del||btn.textContent.includes("حذف"))pop(320,0.18,0,0.5);
     else tick();
     if(navigator.vibrate)navigator.vibrate(8);
   },true);
