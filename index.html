@@ -807,5 +807,18 @@ setTimeout(syncPurchases,1500);
   };
 })();
 </script>
+  <script>
+document.addEventListener("click",function test(){
+  document.removeEventListener("click",test);
+  try{
+    const c=new (window.AudioContext||window.webkitAudioContext)();
+    const o=c.createOscillator(),g=c.createGain();
+    o.type="square";o.frequency.value=880;g.gain.value=0.4;
+    o.connect(g);g.connect(c.destination);
+    o.start();o.stop(c.currentTime+0.4);
+    alert("حالة الصوت: "+c.state);
+  }catch(e){alert("خطأ: "+e.message);}
+});
+</script>
 </body>
 </html>
