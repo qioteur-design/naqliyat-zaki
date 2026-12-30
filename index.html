@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نقليات زكي</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+body{font-family:system-ui;background:#f4f6f8;margin:0;padding:16px;color:#17202a}
+.card{background:#fff;border-radius:16px;padding:16px;margin:0 auto 14px;max-width:520px;box-shadow:0 2px 10px #0001}
+input,select,button{width:100%;box-sizing:border-box;padding:13px;margin:6px 0;border:1px solid #ccd;border-radius:10px;font-size:16px}
+button{background:#0a7a42;color:#fff;border:0;font-weight:bold}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.income{color:#0a7a42}.expense{color:#c0392b}
+.item{display:flex;justify-content:space-between;border-bottom:1px solid #eee;padding:10px 0}
+.del{width:auto;background:#eee;color:#c0392b;padding:6px 10px}
+#app{display:none}
+</style>
+</head>
+<body>
+<div class="card" id="loginBox">
+<h2>نقليات زكي</h2>
+<input id="email" type="email" value="raid1975@atomicmail.io">
+<input id="password" type="password" placeholder="كلمة السر">
+<button onclick="login()">دخول</button>
+<p id="msg"></p>
+</div>
+
+<div id="app">
+<div class="card">
+<h2>الحركات</h2>
+<div class="row">
+<div>الدخل<br><b class="income" id="totalIncome">0</b></div>
+<div>المصروف<br><b class="expense" id="totalExpense">0</b></div>
+<div>الصافي<br><b id="totalNet">0</b></div>
+</div>
+<button onclick="logout()">تسجيل خروج</button>
+</div>
+
+<div class="card">
+<h3>حركة جديدة</h3>
+<select id="type">
+<option value="income">دخل</option>
+<option value="expense">مصروف</option>
+</select>
+<input id="amount" type="number" inputmode="decimal" placeholder="المبلغ">
+<input id="category" placeholder="التصنيف، مثال: نقلة، ديزل، صيانة">
+<input id="description" placeholder="ملاحظة">
+<input id="date" type="date">
+<button onclick="addMovement()">حفظ الحركة</button>
+</div>
+
+<div class="card"><div id="list"></div></div>
+</div>
+
+<script>
+const supabaseClient = supabase.createClient(
+  "https://sayjqcymmwjjmldhxyde.supabase.co",
+  "sb_publishable_LQWpY3cXw81YZ5YrqgukHQ_G6Afqc3G"
+);
+const $ = id => document.getElementById(id);
+$("date").value = new Date().toISOString().slice(0,10);
+
+async function login(){
+  const {error} = await supabaseClient.auth.signInWithPassword({
+    email:$("email").value.trim(), password:$("password").value
+  });
+  if(error){ $("msg").textContent = "خطأ بالدخول: " + error.message; return; }
+  showApp();
+}
+async function logout(){ await supabaseClient.auth.signOut(); location.reload(); }
+function showApp(){ $("loginBox").style.display="none"; $("app").style.display="block"; load(); }
+
+async function load(){
+  const {data,error} = await supabaseClient.from("movements")
+    .select("*").order("movement_date",{ascending:false}).order("created_at",{ascending:false});
+  if(error){ alert(error.message); return; }
+  let inc=0, exp=0;
+  $("list").innerHTML = data.map(m=>{
+    if(m.type==="income") inc+=Number(m.amount); else exp+=Number(m.amount);
+    return `<div class="item"><div><b class="${m.type}">${m.type==="income"?"+":"-"} ${m.amount}</b><br>
+    ${m.category||""} ${m.description||""}<br><small>${m.movement_date}</small></div>
+    <button class="del" onclick="del('${m.id}')">حذف</button></div>`;
+  }).join("") || "لا توجد حركات بعد";
+  $("totalIncome").textContent=inc;
+  $("totalExpense").textContent=exp;
+  $("totalNet").textContent=inc-exp;
+}
+
+async function addMovement(){
+  const amount = Number($("amount").value);
+  if(!amount || amount<=0){ alert("حط مبلغ صحيح"); return; }
+  const {error} = await supabaseClient.from("movements").insert({
+    type:$("type").value, amount,
+    category:$("category").value, description:$("description").value,
+    movement_date:$("date").value
+  });
+  if(error){ alert(error.message); return; }
+  $("amount").value=""; $("category").value=""; $("description").value="";
+  load();
+}
+
+async function del(id){
+  if(!confirm("متأكد بدك تحذف الحركة؟")) return;
+  const {error} = await supabaseClient.from("movements").delete().eq("id",id);
+  if(error) alert(error.message); else load();
+}
+
+supabaseClient.auth.getSession().then(({data})=>{ if(data.session) showApp(); });
+</script>
+</body>
+</html>
