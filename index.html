@@ -524,7 +524,7 @@ makeExcel=function(title,headers,rows,totalRow,filename){
 <script>
 const _mk2=makeExcel;
 makeExcel=function(title,headers,rows,totalRow,filename){
-  if(title.includes("ديون")){
+  if(title.includes("ديون")&&!title.includes("المستحقة")){
     const name=title.split("ديون")[1].trim();
     title=(name&&!name.includes("للكل"))
       ? "كشف الديون المستحقة على "+name+" لصالح زكي أبو علوان"
@@ -565,11 +565,11 @@ const _mk3=makeExcel;
 makeExcel=function(title,headers,rows,totalRow,filename){
   const m=title.match(/شهر\s*(\d+)/);
   const month=m?" عن شهر "+m[1]:"";
-  if(title.includes("ديون")){
+  if(title.includes("ديون")&&!title.includes("المستحقة")){
     const name=title.split("ديون")[1].split("-")[0].trim();
     title=(name&&!name.includes("للكل"))
-      ? "كشف الديون المستحقة على "+name+" لصالح زكي"+month
-      : "كشف الديون المستحقة لصالح زكي"+month;
+      ? "كشف الديون المستحقة على "+name+" لصالح زكي أبو علوان"+month
+      : "كشف الديون المستحقة لصالح زكي أبو علوان"+month;
   }else if(title.includes("نقليات")){
     const co=title.split("نقليات")[1].split("-")[0].trim();
     title="كشف نقليات "+co+" لصالح زكي علوان"+month;
