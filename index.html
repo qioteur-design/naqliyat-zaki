@@ -8,63 +8,6 @@
 <link rel="icon" href="logo.png">
 <link rel="apple-touch-icon" href="logo.png">
 <meta name="theme-color" content="#1a1a1a">
-  <script>
-(function(){
-  const KEY="pendingQueue";
-  const _fetch=window.fetch.bind(window);
-  const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}};
-  const save=q=>localStorage.setItem(KEY,JSON.stringify(q));
-  let badge=null;
-  function show(){
-    if(!badge)return;
-    const n=load().length;
-    badge.textContent="⏳ "+n+" إضافة مستنية النت";
-    badge.style.display=n?"block":"none";
-  }
-  document.addEventListener("DOMContentLoaded",()=>{
-    badge=document.createElement("div");
-    badge.style.cssText="position:fixed;bottom:84px;inset-inline-start:12px;background:#b45309;color:#fff;padding:8px 12px;border-radius:20px;font-size:13px;z-index:9999;display:none;box-shadow:0 2px 8px rgba(0,0,0,.3)";
-    document.body.appendChild(badge);
-    show();sync();
-  });
-  function headersObj(h){
-    const o={};
-    if(!h)return o;
-    if(h instanceof Headers)h.forEach((v,k)=>o[k]=v);
-    else Object.assign(o,h);
-    return o;
-  }
-  window.fetch=async function(url,init={}){
-    const method=(init.method||"GET").toUpperCase();
-    const isInsert=method==="POST"&&String(url).includes("/rest/v1/");
-    const queueIt=()=>{
-      const q=load();
-      q.push({url:String(url),headers:headersObj(init.headers),body:init.body});
-      save(q);show();
-      return new Response("[]",{status:201,headers:{"Content-Type":"application/json"}});
-    };
-    if(isInsert&&!navigator.onLine)return queueIt();
-    try{return await _fetch(url,init);}
-    catch(e){if(isInsert)return queueIt();throw e;}
-  };
-  let syncing=false;
-  async function sync(){
-    if(syncing||!navigator.onLine)return;
-    syncing=true;
-    let q=load();
-    while(q.length&&navigator.onLine){
-      const item=q[0];
-      try{
-        const r=await _fetch(item.url,{method:"POST",headers:item.headers,body:item.body});
-        if(!r.ok)break;
-        q.shift();save(q);show();
-      }catch(e){break;}
-    }
-    syncing=false;show();
-  }
-  window.addEventListener("online",sync);
-})();
-</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <style>
@@ -245,7 +188,7 @@ async function login(){
  userId=data.user.id;localStorage.setItem("alwan_user",userId);
  start();
 }
-async function logout(){await sb.auth.signOut();location.reload();}
+async function logout(){localStorage.removeItem("alwan_user");try{await sb.auth.signOut();}catch(e){}location.reload();}
 function showPage(name,btn){
  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
  $("page-"+name).classList.add("active");
@@ -505,9 +448,14 @@ function exportDebts(){
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
  navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
+if(userId){start();}
 sb.auth.getSession().then(({data})=>{
- if(data.session){userId=data.session.user.id;localStorage.setItem("alwan_user",userId);start();}
-});
+ if(data.session){
+  const freshId=data.session.user.id;
+  if(freshId!==userId){userId=freshId;localStorage.setItem("alwan_user",userId);}
+  if($("app").style.display!=="block")start();
+ }
+}).catch(()=>{});
 </script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <script>
@@ -821,7 +769,7 @@ makeExcel=function(title,headers,rows,totalRow,filename){
   };
 })();
 </script>
-  <script>
+<script>
 (function(){
   const img=document.createElement("img");
   img.src="icon.png";
@@ -829,71 +777,6 @@ makeExcel=function(title,headers,rows,totalRow,filename){
   img.style.cssText="width:46px;height:46px;border-radius:12px;object-fit:cover;vertical-align:middle;margin-inline-end:10px";
   const title=document.querySelector("header h1, h1, header");
   if(title)title.prepend(img);
-})();
-</script>
-  <script>
-(function(){
-  const KEY="pendingQueue";
-  const _fetch=window.fetch.bind(window);
-  const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}};
-  const save=q=>localStorage.setItem(KEY,JSON.stringify(q));
-
-  const badge=document.createElement("div");
-  badge.style.cssText="position:fixed;bottom:84px;inset-inline-start:12px;background:#b45309;color:#fff;padding:8px 12px;border-radius:20px;font-size:13px;z-index:9999;display:none;box-shadow:0 2px 8px rgba(0,0,0,.3)";
-  document.body.appendChild(badge);
-  function show(){
-    const n=load().length;
-    badge.textContent="⏳ "+n+" إضافة مستنية النت";
-    badge.style.display=n?"block":"none";
-  }
-
-  function headersObj(h){
-    const o={};
-    if(!h)return o;
-    if(h instanceof Headers)h.forEach((v,k)=>o[k]=v);
-    else Object.assign(o,h);
-    return o;
-  }
-
-  window.fetch=async function(url,init={}){
-    const method=(init.method||"GET").toUpperCase();
-    const isInsert=method==="POST"&&String(url).includes("/rest/v1/");
-    if(isInsert&&!navigator.onLine){
-      const q=load();
-      q.push({url:String(url),headers:headersObj(init.headers),body:init.body});
-      save(q);show();
-      return new Response("[]",{status:201,headers:{"Content-Type":"application/json"}});
-    }
-    try{
-      return await _fetch(url,init);
-    }catch(e){
-      if(isInsert){
-        const q=load();
-        q.push({url:String(url),headers:headersObj(init.headers),body:init.body});
-        save(q);show();
-        return new Response("[]",{status:201,headers:{"Content-Type":"application/json"}});
-      }
-      throw e;
-    }
-  };
-
-  let syncing=false;
-  async function sync(){
-    if(syncing||!navigator.onLine)return;
-    syncing=true;
-    let q=load();
-    while(q.length&&navigator.onLine){
-      const item=q[0];
-      try{
-        const r=await _fetch(item.url,{method:"POST",headers:item.headers,body:item.body});
-        if(!r.ok)break;
-        q.shift();save(q);show();
-      }catch(e){break;}
-    }
-    syncing=false;show();
-  }
-  window.addEventListener("online",sync);
-  show();sync();
 })();
 </script>
 </body>
