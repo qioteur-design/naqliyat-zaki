@@ -779,5 +779,68 @@ makeExcel=function(title,headers,rows,totalRow,filename){
   if(title)title.prepend(img);
 })();
 </script>
+  <script>
+(function(){
+  const KEY="pingwa_key";
+  async function sendWhats(text){
+    const key=localStorage.getItem(KEY);
+    if(!key||!navigator.onLine)return false;
+    try{
+      const r=await fetch("https://pingwa.dev/v1/notify",{
+        method:"POST",
+        headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},
+        body:JSON.stringify({text})
+      });
+      return r.ok;
+    }catch(e){return false;}
+  }
+  window.sendWhats=sendWhats;
+
+  const names={
+    fuel_movements:"حركة تعبئة",fuel_payments:"دفعة",transports:"نقلة",
+    debt_people:"اسم دين",debt_entries:"حركة دين",vehicles:"سيارة",
+    drivers:"سائق",companies:"شركة",app_settings:"إعداد"
+  };
+  const _syncQueue=syncQueue;
+  syncQueue=async function(){
+    const before=[...queue];
+    await _syncQueue();
+    if(before.length&&queue.length===0){
+      const counts={};
+      before.forEach(op=>{
+        const n=(op.type==="delete"?"حذف ":"")+(names[op.table]||op.table);
+        counts[n]=(counts[n]||0)+1;
+      });
+      const lines=Object.entries(counts).map(([n,c])=>"• "+n+(c>1?" × "+c:""));
+      sendWhats("✅ تمت مزامنة "+before.length+" عملية بنجاح\n"+lines.join("\n"));
+    }
+  };
+
+  function addCard(){
+    const page=document.getElementById("page-more");
+    if(!page||document.getElementById("waCard"))return;
+    const card=document.createElement("div");
+    card.className="card";card.id="waCard";
+    card.innerHTML=`
+      <h3>رسائل الواتساب</h3>
+      <p class="small">حط مفتاح pingwa اللي وصلك، وبيوصلك ملخص على الواتساب كل ما تتم مزامنة عمليات كانت ناطرة.</p>
+      <input id="waKey" type="password" placeholder="pw_..." value="${localStorage.getItem(KEY)||""}">
+      <button class="gold" id="waSave">حفظ المفتاح</button>
+      <button class="light" id="waTest">إرسال رسالة تجربة</button>`;
+    page.appendChild(card);
+    document.getElementById("waSave").onclick=()=>{
+      localStorage.setItem(KEY,document.getElementById("waKey").value.trim());
+      alert("انحفظ المفتاح على هاد الجهاز");
+    };
+    document.getElementById("waTest").onclick=async()=>{
+      localStorage.setItem(KEY,document.getElementById("waKey").value.trim());
+      const ok=await sendWhats("✅ رسالة تجربة من تطبيق نقليات زكي أبو علوان، المزامنة شغالة");
+      alert(ok?"انبعتت، شوف الواتساب":"ما انبعتت، تأكد من المفتاح والنت");
+    };
+  }
+  new MutationObserver(addCard).observe(document.body,{childList:true,subtree:true});
+  addCard();
+})();
+</script>
 </body>
 </html>
