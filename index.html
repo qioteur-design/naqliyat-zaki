@@ -842,5 +842,20 @@ makeExcel=function(title,headers,rows,totalRow,filename){
   addCard();
 })();
 </script>
+  <script>
+// إصلاح كشف التعبئة: الأشهر مرتبة، الفاتورة قبل التاريخ، مجموع اللترات
+function exportFuel(){
+  const rows=inRange(F,"movement_date",$("fuelFrom").value,$("fuelTo").value);
+  const months=[...new Set(rows.map(x=>Number(String(x.movement_date).slice(5,7))))].sort((a,b)=>a-b);
+  const title="حركة تعبئة الشاحنات لصالح زكي علوان"
+    +(months.length?" عن الأشهر "+months.join(" و"):"");
+  _makeExcel(title,
+    ["رقم الفاتورة","التاريخ","السيارة","السائق","الكمية باللتر","سعر اللتر","المبلغ"],
+    rows.map(x=>[x.invoice_no,x.movement_date,x.vehicle,x.driver,
+      Number(x.liters),Number(x.price_per_liter),Number(x.total)]),
+    ["المجموع","","","",sum(rows,x=>x.liters),"",sum(rows,x=>x.total)],
+    "حركة تعبئة الشاحنات");
+}
+</script>
 </body>
 </html>
